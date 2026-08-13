@@ -10,9 +10,9 @@ export function canPublishItem(input: {
   rentalPriceTierCount: number;
 }): { ok: true } | { ok: false; reasons: string[] } {
   const reasons: string[] = [];
-  if (!input.storeIsActive) reasons.push("Store must be active");
-  if (input.imageCount < 1) reasons.push("Item needs at least one image");
-  if (input.rentalPriceTierCount < 1) reasons.push("Item needs at least one rental price tier");
+  if (!input.storeIsActive) reasons.push("Toko harus aktif");
+  if (input.imageCount < 1) reasons.push("Item butuh minimal satu gambar");
+  if (input.rentalPriceTierCount < 1) reasons.push("Item butuh minimal satu tarif sewa");
 
   return reasons.length === 0 ? { ok: true } : { ok: false, reasons };
 }

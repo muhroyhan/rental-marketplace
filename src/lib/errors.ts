@@ -38,3 +38,13 @@ export class UnauthorizedError extends AppError {
     super("UNAUTHORIZED", message);
   }
 }
+
+/** Too many requests (Fase 15). `retryAfterSeconds` becomes the `Retry-After` header. */
+export class RateLimitError extends AppError {
+  constructor(
+    public readonly retryAfterSeconds: number,
+    message = "Terlalu banyak permintaan, coba lagi nanti",
+  ) {
+    super("RATE_LIMITED", message);
+  }
+}

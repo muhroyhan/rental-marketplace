@@ -1,0 +1,25 @@
+# RentHub
+
+> RentHub is a rental marketplace connecting renters with local stores that rent out
+> equipment and goods — cameras, party supplies, tools, and more — across Indonesia.
+
+## What this site offers
+
+- Browse rentable items by category at `/categories/{slug}`.
+- Search items by keyword (and optionally city) at `/search?q={query}&city={city}`.
+- View item details, rental price tiers, and live availability at `/items/{slug}`.
+- View a store's profile and its published items at `/stores/{slug}`.
+
+## Structure
+
+- Every item page shows: item name, description, rental price tiers (per-hour or
+  per-day, flat rate for the matched duration range), the vendor store, and live stock
+  availability for a chosen rental period.
+- Prices are in Indonesian Rupiah (IDR).
+- Only published items from active stores are ever shown publicly.
+
+## Notes for automated agents
+
+- `/sitemap.xml` lists every public item, store, and category URL.
+- Pages under `/cart`, `/checkout`, `/orders`, `/account`, `/vendor`, and `/dev` require
+  an authenticated session and are not part of the public catalog.

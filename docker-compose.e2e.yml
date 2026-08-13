@@ -1,0 +1,16 @@
+services:
+  postgres-e2e:
+    image: postgis/postgis:17-3.5
+    environment:
+      POSTGRES_USER: renthub_e2e
+      POSTGRES_PASSWORD: renthub_e2e
+      POSTGRES_DB: renthub_e2e
+    ports:
+      - "5433:5432"
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U renthub_e2e -d renthub_e2e"]
+      interval: 5s
+      timeout: 5s
+      retries: 10

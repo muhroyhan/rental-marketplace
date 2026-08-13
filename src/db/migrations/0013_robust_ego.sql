@@ -1,0 +1,2 @@
+ALTER TYPE "public"."ledger_transaction_kind" ADD VALUE 'reschedule_topup' BEFORE 'adjustment';--> statement-breakpoint
+ALTER TYPE "public"."ledger_transaction_kind" ADD VALUE 'reschedule_credit' BEFORE 'adjustment';

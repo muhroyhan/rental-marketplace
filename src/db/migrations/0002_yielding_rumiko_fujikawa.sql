@@ -1,0 +1,1 @@
+ALTER TABLE "item_rental_price" ADD COLUMN "billing_unit_hours" integer DEFAULT 24 NOT NULL;

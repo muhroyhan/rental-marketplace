@@ -1,7 +1,7 @@
 import { pgTable, text, timestamp, boolean, pgEnum, uniqueIndex } from "drizzle-orm/pg-core";
 import { createId } from "@/lib/id";
 
-export const userRoleEnum = pgEnum("user_role", ["renter", "vendor", "admin"]);
+export const userRoleEnum = pgEnum("user_role", ["user", "admin"]);
 export const kycStatusEnum = pgEnum("kyc_status", ["pending", "in_review", "verified", "rejected"]);
 export const identificationTypeEnum = pgEnum("identification_type", ["ktp", "passport"]);
 
@@ -13,7 +13,7 @@ export const user = pgTable("user", {
   phone: text("phone"),
   phoneVerified: boolean("phone_verified").notNull().default(false),
   image: text("image"),
-  role: userRoleEnum("role").notNull().default("renter"),
+  role: userRoleEnum("role").notNull().default("user"),
   isFullyVerified: boolean("is_fully_verified").notNull().default(false),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
@@ -29,6 +29,8 @@ export const session = pgTable("session", {
   ipAddress: text("ip_address"),
   userAgent: text("user_agent"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  /** Required by Better Auth's default session model (`src/lib/auth.ts`) — bumped on every session refresh. */
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [
   uniqueIndex("session_token_unique").on(table.token),
 ]);

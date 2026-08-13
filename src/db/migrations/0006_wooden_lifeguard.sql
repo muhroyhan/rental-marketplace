@@ -1,0 +1,2 @@
+ALTER TABLE "order_line" ADD COLUMN "cancellation_policy_id" text NOT NULL;--> statement-breakpoint
+ALTER TABLE "order_line" ADD CONSTRAINT "order_line_cancellation_policy_id_cancellation_policy_id_fk" FOREIGN KEY ("cancellation_policy_id") REFERENCES "public"."cancellation_policy"("id") ON DELETE restrict ON UPDATE no action;
