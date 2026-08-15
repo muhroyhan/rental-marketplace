@@ -7,9 +7,9 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-sans);
+  --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-sans);
+  --font-heading: var(--font-fraunces);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -27,6 +27,10 @@
   --color-input: var(--input);
   --color-border: var(--border);
   --color-destructive: var(--destructive);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
   --color-muted-foreground: var(--muted-foreground);
@@ -39,6 +43,7 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
+  --spacing-safe-bottom: var(--safe-bottom);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -49,39 +54,69 @@
 }
 
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  /* Single brand accent — everything else in this theme stays neutral (plan §1.3). */
-  --primary: oklch(0.546 0.176 260.3);
+  /*
+   * Radius usage rule (design plan Phase 1 §2):
+   *   - radius-md / radius-lg  → interactive controls at rest: button, input, select, tabs
+   *   - radius-xl / radius-2xl → containers: card, dialog/bottom-sheet, popover
+   *   - rounded-4xl (full-round, not scaled off --radius) → badge/pill/avatar
+   */
+  --radius: 0.75rem;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  /*
+   * `BottomTabBar`'s real rendered height (h-16 + its 1px border-t, border-box). Single source
+   * of truth for anything that stacks content above the bar (page-shell bottom padding, sticky
+   * CTA bars) — Phase 2 hard-coded this value in two places and they drifted apart (a `calc()`
+   * missing spaces around `+` silently no-opped one of them). Keep every "clear the tab bar"
+   * calculation referencing this var instead of restating the number.
+   */
+  --tab-bar-height: 4.0625rem;
+  /*
+   * `STICKY_CTA_MOBILE`'s real rendered height (p-3 top + h-11 button + pb-3 bottom + its 1px
+   * border-t, border-box, EXCLUDING `--safe-bottom` which is already inside its own bottom
+   * padding and does not add to layout height beyond the box). Single source of truth for
+   * pages that render a sticky CTA on top of the tab bar (item detail, cart, checkout) and
+   * need to reserve clearance for it — design audit (Phase 6.5 finding #11) found this value
+   * hardcoded and guessed per-page ("4.5rem"), which is exactly the drift pattern
+   * `--tab-bar-height`'s own comment above already warns about.
+   */
+  --sticky-cta-height: 4.3125rem;
+
+  --background: oklch(0.99 0.002 75);
+  --foreground: oklch(0.18 0.006 75);
+  --card: oklch(1 0.002 75);
+  --card-foreground: oklch(0.18 0.006 75);
+  --popover: oklch(1 0.002 75);
+  --popover-foreground: oklch(0.18 0.006 75);
+  /* Deep petroleum-indigo primary over warm-tinted neutral — "tenang & hangat" (design plan Phase 1 §1). */
+  --primary: oklch(0.40 0.11 245);
   --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
+  --secondary: oklch(0.96 0.004 75);
+  --secondary-foreground: oklch(0.205 0.006 75);
+  --muted: oklch(0.96 0.004 75);
+  --muted-foreground: oklch(0.48 0.008 75);
+  --accent: oklch(0.96 0.004 75);
+  --accent-foreground: oklch(0.205 0.006 75);
+  --destructive: oklch(0.55 0.22 25);
+  --border: oklch(0.90 0.006 75);
+  --input: oklch(0.90 0.006 75);
+  --ring: oklch(0.65 0.03 75);
+  --success: oklch(0.62 0.14 150);
+  --success-foreground: oklch(0.985 0 0);
+  --warning: oklch(0.80 0.15 75);
+  --warning-foreground: oklch(0.28 0.05 75);
+  --chart-1: oklch(0.40 0.11 245);
+  --chart-2: oklch(0.62 0.14 150);
+  --chart-3: oklch(0.80 0.15 75);
+  --chart-4: oklch(0.60 0.09 245);
+  --chart-5: oklch(0.55 0.01 75);
+  --sidebar: oklch(0.985 0.002 75);
+  --sidebar-foreground: oklch(0.18 0.006 75);
+  --sidebar-primary: oklch(0.40 0.11 245);
   --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --sidebar-accent: oklch(0.96 0.004 75);
+  --sidebar-accent-foreground: oklch(0.205 0.006 75);
+  --sidebar-border: oklch(0.90 0.006 75);
+  --sidebar-ring: oklch(0.65 0.03 75);
 }
 
 .dark {
@@ -103,6 +138,11 @@
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
   --ring: oklch(0.556 0 0);
+  /* Dark mode is out of scope for this overhaul (design plan Phase 1 §.dark) — placeholders only, so `var(--warning)`/`var(--success)` never resolve to undefined under `.dark`. */
+  --success: oklch(0.72 0.14 150);
+  --success-foreground: oklch(0.145 0 0);
+  --warning: oklch(0.85 0.15 75);
+  --warning-foreground: oklch(0.145 0 0);
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);

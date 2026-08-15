@@ -21,7 +21,7 @@ export default async function OrdersPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-2xl font-semibold">Pesanan Saya</h1>
+      <h1 className="font-heading text-2xl font-semibold">Pesanan Saya</h1>
 
       {orders.length === 0 ? (
         <>

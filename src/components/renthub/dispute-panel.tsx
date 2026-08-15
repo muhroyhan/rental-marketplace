@@ -58,6 +58,12 @@ const STATE_LABEL: Record<SerializedDispute["state"], string> = {
   withdrawn: "Ditarik kembali",
 };
 
+const STATE_VARIANT: Record<SerializedDispute["state"], "warning" | "success" | "outline"> = {
+  open: "warning",
+  resolved: "success",
+  withdrawn: "outline",
+};
+
 const ROLE_LABEL: Record<"renter" | "vendor", string> = {
   renter: "Penyewa",
   vendor: "Pemilik barang",
@@ -192,7 +198,7 @@ export function DisputePanel({
     <div className="flex flex-col gap-3 border-t border-border pt-3">
       <div className="flex items-center justify-between gap-2">
         <h3 className="text-xs font-medium text-muted-foreground">Sengketa</h3>
-        {dispute && <Badge variant={dispute.state === "open" ? "default" : "outline"}>{STATE_LABEL[dispute.state]}</Badge>}
+        {dispute && <Badge variant={STATE_VARIANT[dispute.state]}>{STATE_LABEL[dispute.state]}</Badge>}
       </div>
 
       {dispute === null ? (

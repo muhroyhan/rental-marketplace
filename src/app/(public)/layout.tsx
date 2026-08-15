@@ -1,55 +1,35 @@
-import Link from "next/link";
+import { db } from "@/db/client";
 import { getSession } from "@/lib/session";
-import { SignOutButton } from "@/components/renthub/sign-out-button";
+import { getActiveCartForUser, listCartLineDisplays } from "@/modules/cart/queries";
+import { BottomTabBar } from "@/components/renthub/bottom-tab-bar";
+import { SiteHeader } from "@/components/renthub/site-header";
+import { TAB_BAR_CLEARANCE } from "@/components/renthub/page-shell";
 
 export default async function PublicLayout({ children }: { children: React.ReactNode }) {
   const session = await getSession();
+  const cartCount = session ? await countCartLines(session.user.id) : 0;
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <header className="border-b border-border">
-        <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-4 py-4">
-          <Link href="/" className="text-lg font-semibold">
-            RentHub
-          </Link>
-          <form action="/search" className="hidden max-w-md flex-1 sm:block">
-            <input
-              type="search"
-              name="q"
-              placeholder="Cari barang untuk disewa..."
-              className="w-full rounded-lg border border-input bg-transparent px-3 py-1.5 text-sm outline-none focus-visible:border-ring"
-            />
-          </form>
-          {/*
-            This is the only header every page renders, so it is the only place a
-            signed-in renter can be given a way back to their cart and their orders.
-            Before this, `/orders` had no inbound link anywhere in the app and `/cart` was
-            reachable only by the `router.push` that fires right after adding an item —
-            close the tab and both were URL-typing exercises (audit U1.10).
-          */}
-          <nav className="flex items-center gap-4 text-sm">
-            {session ? (
-              <>
-                <Link href="/cart">Keranjang</Link>
-                <Link href="/orders">Pesanan</Link>
-                <Link href="/account">Akun</Link>
-                <SignOutButton />
-              </>
-            ) : (
-              <>
-                <Link href="/sign-in">Masuk</Link>
-                <Link href="/sign-up" className="font-medium text-primary">
-                  Daftar
-                </Link>
-              </>
-            )}
-          </nav>
-        </div>
-      </header>
+    // The clearance belongs on the OUTER column, not on `<main>`: the footer is main's sibling
+    // and renders below it, so padding on main alone still left the footer under the tab bar.
+    <div className={`flex min-h-screen flex-col ${TAB_BAR_CLEARANCE}`}>
+      <SiteHeader session={session} />
+      {/*
+        Pages in this group own their own `max-w-*` container (see `(grid)/page.tsx`), so this
+        deliberately does NOT wrap them in `PageShell` — that would double the horizontal padding.
+      */}
       <main className="flex-1">{children}</main>
       <footer className="border-t border-border py-8 text-center text-sm text-muted-foreground">
         © {new Date().getFullYear()} RentHub
       </footer>
+      <BottomTabBar cartCount={cartCount} signedIn={Boolean(session)} />
     </div>
   );
+}
+
+/** Read-only reuse of the cart queries the cart page already runs — no new counting rules. */
+async function countCartLines(userId: string): Promise<number> {
+  const cart = await getActiveCartForUser(db, userId);
+  if (!cart) return 0;
+  return (await listCartLineDisplays(db, cart.id)).length;
 }

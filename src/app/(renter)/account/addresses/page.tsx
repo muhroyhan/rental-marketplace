@@ -15,7 +15,7 @@ export default async function AddressesPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-2xl font-semibold">Alamat Saya</h1>
+      <h1 className="font-heading text-2xl font-semibold">Alamat Saya</h1>
       <AddressManager addresses={addresses} />
     </div>
   );

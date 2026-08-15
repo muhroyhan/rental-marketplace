@@ -94,7 +94,7 @@ export function ItemWizard({
     return (
       <Card>
         <CardContent className="flex flex-col gap-2 py-6">
-          <Badge className="w-fit">Terpublikasi</Badge>
+          <Badge variant="success" className="w-fit">Terpublikasi</Badge>
           <p className="text-sm text-muted-foreground">Item ini sudah aktif dan bisa disewa.</p>
         </CardContent>
       </Card>
@@ -562,19 +562,19 @@ function PublishStep({
         <h2 className="text-lg font-semibold">4. Publikasikan</h2>
         <ul className="flex flex-col gap-2 text-sm">
           <li className="flex items-center gap-2">
-            <Badge variant="default">✓</Badge> Gambar ditambahkan
+            <Badge variant="success">✓</Badge> Gambar ditambahkan
             <button type="button" className="ml-auto text-xs text-primary hover:underline" onClick={onAddMoreImages}>
               Tambah lagi
             </button>
           </li>
           <li className="flex items-center gap-2">
-            <Badge variant="default">✓</Badge> Tarif sewa ditambahkan
+            <Badge variant="success">✓</Badge> Tarif sewa ditambahkan
             <button type="button" className="ml-auto text-xs text-primary hover:underline" onClick={onAddMoreTiers}>
               Tambah lagi
             </button>
           </li>
           <li className="flex items-center gap-2">
-            <Badge variant={storeIsActive ? "default" : "destructive"}>{storeIsActive ? "✓" : "✕"}</Badge>
+            <Badge variant={storeIsActive ? "success" : "destructive"}>{storeIsActive ? "✓" : "✕"}</Badge>
             Toko aktif
           </li>
         </ul>

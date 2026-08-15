@@ -16,7 +16,7 @@ export default async function BankAccountsPage() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-2xl font-semibold">Rekening Bank</h1>
+        <h1 className="font-heading text-2xl font-semibold">Rekening Bank</h1>
         <p className="text-sm text-muted-foreground">
           Tujuan pencairan saldo. Pastikan nama pemilik rekening sama dengan nama di akun Anda.
         </p>

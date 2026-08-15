@@ -18,7 +18,7 @@ export function PriceBreakdownCard({
   totalLabel?: string;
 }) {
   return (
-    <dl className="flex flex-col gap-2 rounded-xl border border-border p-4 text-sm">
+    <dl className="flex flex-col gap-2 rounded-xl bg-card p-4 text-sm ring-1 ring-foreground/10">
       {rows.map((row) => (
         <div key={row.label} className="flex items-center justify-between gap-4">
           <dt className={row.muted ? "text-muted-foreground" : undefined}>{row.label}</dt>

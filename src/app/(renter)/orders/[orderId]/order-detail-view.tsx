@@ -49,7 +49,7 @@ export function OrderDetailView({ initialOrder }: { initialOrder: SerializedOrde
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex items-center justify-between rounded-xl border border-border p-4">
+      <div className="flex items-center justify-between rounded-xl bg-card p-4 ring-1 ring-foreground/10">
         <div>
           <p className="text-sm text-muted-foreground">Order #{order.id.slice(0, 8)}</p>
           <p className="text-sm text-muted-foreground">{formatJakarta(new Date(order.createdAt))}</p>

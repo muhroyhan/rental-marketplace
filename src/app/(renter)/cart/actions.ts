@@ -95,6 +95,25 @@ export async function removeLineAction(cartLineId: string): Promise<ActionResult
   });
 }
 
+/**
+ * "Hapus semua item dari toko ini" (Phase 9b-1) — a thin loop over the same `removeCartLine`
+ * used above, one call per id. Each id is still ownership-checked individually via
+ * `assertOwnsCartLine`, so a stale or foreign id in the batch fails closed on that one line
+ * rather than silently skipping it or trusting the batch as a whole.
+ */
+export async function removeStoreLinesAction(cartLineIds: string[]): Promise<ActionResult<void>> {
+  return toActionResult(async () => {
+    const session = await requireSession();
+    if (cartLineIds.length === 0) return;
+
+    for (const cartLineId of cartLineIds) {
+      await assertOwnsCartLine(cartLineId, session.user.id);
+      await cartService.removeCartLine(db, cartLineId, session.user.id);
+    }
+    revalidatePath("/cart");
+  });
+}
+
 export async function applyPromoAction(code: string): Promise<ActionResult<PromoApplication>> {
   return toActionResult(async () => {
     const session = await requireSession();

@@ -50,3 +50,19 @@ export async function listActivePromoCodesForStore(executor: Executor, storeId: 
     .orderBy(desc(promoCode.createdAt))
     .then((rows) => rows.map((row) => row.promoCode));
 }
+
+/**
+ * Design audit (Phase 6.5 finding #9) — home page promo banner. Platform-wide promos only
+ * (`scope = "all"`): a store- or category-scoped promo advertised to every visitor would
+ * misrepresent who can actually use it. `promoCode` has no marketing-copy column (no
+ * title/banner text anywhere in the schema) — the banner's wording is generated from the
+ * real `type`/`value`/`minTransaction` fields at render time, not fabricated.
+ */
+export async function listActivePlatformPromos(executor: Executor, limit = 3): Promise<PromoCodeRow[]> {
+  return executor
+    .select()
+    .from(promoCode)
+    .where(and(eq(promoCode.scope, "all"), eq(promoCode.status, "active")))
+    .orderBy(desc(promoCode.createdAt))
+    .limit(limit);
+}

@@ -28,7 +28,7 @@ export default async function AccountPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-2xl font-semibold">Akun Saya</h1>
+      <h1 className="font-heading text-2xl font-semibold">Akun Saya</h1>
 
       <Card>
         <CardHeader>
@@ -37,25 +37,33 @@ export default async function AccountPage() {
         <CardContent className="space-y-3">
           <div className="flex items-center justify-between text-sm">
             <span>{profile.email}</span>
-            <Badge variant={profile.emailVerified ? "default" : "outline"}>
+            <Badge variant={profile.emailVerified ? "success" : "warning"}>
               {profile.emailVerified ? "Terverifikasi" : "Belum verifikasi"}
             </Badge>
           </div>
           <div className="flex items-center justify-between text-sm">
             <span>{profile.phone ?? "Belum ada nomor telepon"}</span>
-            <Badge variant={profile.phoneVerified ? "default" : "outline"}>
+            <Badge variant={profile.phoneVerified ? "success" : "warning"}>
               {profile.phoneVerified ? "Terverifikasi" : "Belum verifikasi"}
             </Badge>
           </div>
           <div className="flex items-center justify-between text-sm">
             <span>Identitas (KYC)</span>
-            <Badge variant={profile.latestKycStatus === "verified" ? "default" : "outline"}>
+            <Badge
+              variant={
+                profile.latestKycStatus === "verified"
+                  ? "success"
+                  : profile.latestKycStatus === "rejected"
+                    ? "destructive"
+                    : "warning"
+              }
+            >
               {profile.latestKycStatus ? KYC_LABEL[profile.latestKycStatus] : "Belum diajukan"}
             </Badge>
           </div>
           <div className="flex items-center justify-between text-sm">
             <span>Status akun</span>
-            <Badge variant={profile.isFullyVerified ? "default" : "secondary"}>
+            <Badge variant={profile.isFullyVerified ? "success" : "warning"}>
               {profile.isFullyVerified ? "Fully verified" : "Belum lengkap"}
             </Badge>
           </div>

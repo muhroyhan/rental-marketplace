@@ -20,7 +20,7 @@ export default async function OrderDetailPage({ params }: Props) {
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-2xl font-semibold">Detail Pesanan</h1>
+      <h1 className="font-heading text-2xl font-semibold">Detail Pesanan</h1>
       <OrderDetailView initialOrder={order} />
     </div>
   );

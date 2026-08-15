@@ -25,13 +25,13 @@ export default async function VerifyIdentityPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-2xl font-semibold">Verifikasi Identitas (KYC)</h1>
+      <h1 className="font-heading text-2xl font-semibold">Verifikasi Identitas (KYC)</h1>
 
       {status ? (
         <Card>
           <CardContent className="flex items-center justify-between py-6 text-sm">
             <span>Status pengajuan identitas Anda</span>
-            <Badge variant={status === "verified" ? "default" : status === "rejected" ? "destructive" : "outline"}>
+            <Badge variant={status === "verified" ? "success" : status === "rejected" ? "destructive" : "warning"}>
               {KYC_LABEL[status]}
             </Badge>
           </CardContent>

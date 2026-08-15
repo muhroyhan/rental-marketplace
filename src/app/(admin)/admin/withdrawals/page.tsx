@@ -4,6 +4,7 @@ import { db } from "@/db/client";
 import { requireRole } from "@/lib/session";
 import { listWithdrawalsForAdmin } from "@/modules/withdrawal/service";
 import { EmptyState } from "@/components/renthub/empty-state";
+import { FilterPillNav } from "@/components/renthub/filter-pill-nav";
 import { Card, CardContent } from "@/components/ui/card";
 import { formatRupiah } from "@/lib/money";
 import { formatJakarta } from "@/lib/time";
@@ -49,21 +50,7 @@ export default async function AdminWithdrawalsPage({
         </p>
       </div>
 
-      <nav className="flex flex-wrap gap-2 text-sm">
-        {STATES.map((option) => (
-          <Link
-            key={option.value}
-            href={`/admin/withdrawals?state=${option.value}`}
-            className={
-              option.value === activeState
-                ? "rounded-lg bg-primary px-3 py-1.5 font-medium text-primary-foreground"
-                : "rounded-lg border border-border px-3 py-1.5 hover:bg-muted"
-            }
-          >
-            {option.label}
-          </Link>
-        ))}
-      </nav>
+      <FilterPillNav basePath="/admin/withdrawals" paramName="state" options={STATES} active={activeState} />
 
       {withdrawals.length === 0 ? (
         <EmptyState title="Tidak ada penarikan di status ini" />

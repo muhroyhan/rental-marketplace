@@ -12,6 +12,7 @@ import { Field, FieldLabel } from "@/components/ui/field";
 import type { Period } from "@/modules/availability/period";
 import { addToCartAction } from "@/app/(renter)/cart/actions";
 import { AvailabilityDateRangePicker } from "./availability-date-range-picker";
+import { STICKY_CTA_MOBILE } from "./page-shell";
 
 export type AddressOption = { id: string; label: string; fullAddress: string };
 
@@ -104,17 +105,24 @@ export function AddToCartPanel({
       />
 
       {!isSignedIn ? (
-        <Button nativeButton={false} render={<Link href="/sign-in" />} className="w-full" size="lg">
-          Masuk untuk menyewa
-        </Button>
+        <div className={STICKY_CTA_MOBILE}>
+          <Button nativeButton={false} render={<Link href="/sign-in" />} className="w-full" size="lg">
+            Masuk untuk menyewa
+          </Button>
+        </div>
       ) : addresses.length === 0 ? (
         <div className="flex flex-col gap-2 rounded-xl border border-dashed border-border p-4 text-sm">
-          <p className="text-muted-foreground">
-            Tambahkan alamat pengiriman dulu sebelum menyewa.
-          </p>
-          <Button nativeButton={false} render={<Link href="/account/addresses" />} variant="outline" className="w-fit">
-            Kelola alamat
-          </Button>
+          <p className="text-muted-foreground">Tambahkan alamat pengiriman dulu sebelum menyewa.</p>
+          <div className={STICKY_CTA_MOBILE}>
+            <Button
+              nativeButton={false}
+              render={<Link href="/account/addresses" />}
+              variant="outline"
+              className="w-full md:w-fit"
+            >
+              Kelola alamat
+            </Button>
+          </div>
         </div>
       ) : (
         <>
@@ -144,20 +152,22 @@ export function AddToCartPanel({
             </RadioGroup>
           </Field>
 
-          <Button
-            className="w-full"
-            size="lg"
-            disabled={pending || availabilityPending || invalidPeriod || soldOut || overQty || addressId === ""}
-            onClick={onAddToCart}
-          >
-            {pending
-              ? "Menambahkan..."
-              : soldOut
-                ? "Stok habis"
-                : overQty
-                  ? `Maksimal ${availableQty} unit`
-                  : "Tambah ke keranjang"}
-          </Button>
+          <div className={STICKY_CTA_MOBILE}>
+            <Button
+              className="w-full"
+              size="lg"
+              disabled={pending || availabilityPending || invalidPeriod || soldOut || overQty || addressId === ""}
+              onClick={onAddToCart}
+            >
+              {pending
+                ? "Menambahkan..."
+                : soldOut
+                  ? "Stok habis"
+                  : overQty
+                    ? `Maksimal ${availableQty} unit`
+                    : "Tambah ke keranjang"}
+            </Button>
+          </div>
         </>
       )}
     </div>

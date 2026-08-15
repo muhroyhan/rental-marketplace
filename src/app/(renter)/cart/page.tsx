@@ -8,6 +8,8 @@ import { listCartLines } from "@/modules/cart/service";
 import { getActiveCartForUser, listCartLineDisplays, listDeliveryGroups } from "@/modules/cart/queries";
 import { getPromoCodeById } from "@/modules/promo/queries";
 import { computeLinePricing } from "@/modules/pricing/policy";
+import { STICKY_CTA_CLEARANCE_MOBILE } from "@/components/renthub/page-shell";
+import { cn } from "@/lib/utils";
 import { CartView, type CartViewLine } from "./cart-view";
 
 export const metadata: Metadata = {
@@ -22,7 +24,7 @@ export default async function CartPage() {
   if (!cartRow) {
     return (
       <div className="flex flex-col gap-6">
-        <h1 className="text-2xl font-semibold">Keranjang</h1>
+        <h1 className="font-heading text-2xl font-semibold">Keranjang</h1>
         <EmptyState title="Keranjang kosong" description="Belum ada item yang Anda tambahkan." />
         <Button nativeButton={false} render={<Link href="/" />} className="w-fit">
           Mulai cari barang
@@ -40,7 +42,7 @@ export default async function CartPage() {
   if (priced.length === 0) {
     return (
       <div className="flex flex-col gap-6">
-        <h1 className="text-2xl font-semibold">Keranjang</h1>
+        <h1 className="font-heading text-2xl font-semibold">Keranjang</h1>
         <EmptyState title="Keranjang kosong" description="Belum ada item yang Anda tambahkan." />
         <Button nativeButton={false} render={<Link href="/" />} className="w-fit">
           Mulai cari barang
@@ -106,8 +108,8 @@ export default async function CartPage() {
   const appliedPromo = cartRow.promoCodeId ? await getPromoCodeById(db, cartRow.promoCodeId) : null;
 
   return (
-    <div className="flex flex-col gap-6">
-      <h1 className="text-2xl font-semibold">Keranjang</h1>
+    <div className={cn("flex flex-col gap-6", STICKY_CTA_CLEARANCE_MOBILE)}>
+      <h1 className="font-heading text-2xl font-semibold">Keranjang</h1>
       <CartView
         lines={lines}
         totals={{

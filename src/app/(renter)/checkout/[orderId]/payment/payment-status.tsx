@@ -82,12 +82,12 @@ export function PaymentStatusPanel({
   }
 
   return (
-    <div className="flex flex-col gap-4 rounded-xl border border-border p-6">
+    <div className="flex flex-col gap-4 rounded-xl bg-card p-6 ring-1 ring-foreground/10">
       <div className="flex items-center justify-between gap-4">
         <span className="text-sm text-muted-foreground">Status</span>
         <Badge
           variant={
-            state === "succeeded" ? "default" : isTerminal ? "destructive" : "secondary"
+            state === "succeeded" ? "success" : isTerminal ? "destructive" : "warning"
           }
         >
           {STATE_LABEL[state]}

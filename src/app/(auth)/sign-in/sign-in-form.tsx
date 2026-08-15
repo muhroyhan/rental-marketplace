@@ -46,7 +46,7 @@ export function SignInForm() {
           <FieldError errors={[form.formState.errors.password]} />
         </Field>
 
-        <Button type="submit" disabled={pending} className="w-full">
+        <Button type="submit" disabled={pending} size="lg" className="w-full">
           {pending ? "Masuk..." : "Masuk"}
         </Button>
       </FieldGroup>

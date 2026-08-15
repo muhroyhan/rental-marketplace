@@ -17,17 +17,20 @@ const LABEL: Record<OrderLineStatus, string> = {
   declined: "Ditolak toko",
 };
 
-const VARIANT: Record<OrderLineStatus, "default" | "secondary" | "outline" | "destructive"> = {
-  awaitingPayment: "outline",
-  pendingVerification: "outline",
+const VARIANT: Record<
+  OrderLineStatus,
+  "default" | "secondary" | "outline" | "destructive" | "success" | "warning"
+> = {
+  awaitingPayment: "warning",
+  pendingVerification: "warning",
   awaitingConfirmation: "secondary",
-  awaitingReschedulePayment: "secondary",
+  awaitingReschedulePayment: "warning",
   waitingForDelivery: "secondary",
   waitingForPickup: "secondary",
   outForDelivery: "secondary",
   renting: "default",
-  returned: "secondary",
-  completed: "default",
+  returned: "success",
+  completed: "success",
   disputed: "destructive",
   cancelled: "destructive",
   declined: "destructive",

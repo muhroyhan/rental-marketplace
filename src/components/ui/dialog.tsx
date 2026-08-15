@@ -53,7 +53,19 @@ function DialogContent({
       <DialogPrimitive.Popup
         data-slot="dialog-content"
         className={cn(
-          "fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 rounded-xl bg-popover p-4 text-sm text-popover-foreground ring-1 ring-foreground/10 duration-100 outline-none sm:max-w-sm data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+          // Mobile (< md): bottom sheet — full-width, anchored to the viewport bottom, rounded top corners only.
+          // `calc()` needs real whitespace around `+`; Tailwind produces it from the underscores.
+          "fixed inset-x-0 bottom-0 top-auto left-auto z-50 grid w-full max-w-full translate-x-0 translate-y-0 gap-4 rounded-t-2xl rounded-b-none bg-popover p-4 pb-[calc(1rem_+_var(--safe-bottom))] text-sm text-popover-foreground ring-1 ring-foreground/10 duration-100 outline-none data-open:animate-in data-open:slide-in-from-bottom data-open:fade-in-0 data-closed:animate-out data-closed:slide-out-to-bottom data-closed:fade-out-0",
+          // Desktop (md+): centered dialog, original behaviour restored.
+          // `md:right-auto`, not the `md:inset-x-auto` shorthand — combining that shorthand
+          // (sets both left+right) with the longhand `md:left-1/2` on the same element makes
+          // `left`'s winner depend on Tailwind's internal utility generation order, not
+          // source position in this string (same class of bug as the sticky-CTA padding
+          // collision documented on `page-shell.tsx`'s `STICKY_CTA_EXTRA_PB_MOBILE`) —
+          // verified here: `inset-x-auto` was winning, anchoring the dialog to the left edge
+          // instead of centering it. Two non-overlapping longhands (`left`, `right`) can't
+          // collide with each other.
+          "md:top-1/2 md:left-1/2 md:right-auto md:bottom-auto md:max-w-[calc(100%-2rem)] md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-xl md:pb-4 md:sm:max-w-sm md:data-open:zoom-in-95 md:data-open:slide-in-from-bottom-0 md:data-closed:zoom-out-95 md:data-closed:slide-out-to-bottom-0",
           className
         )}
         {...props}

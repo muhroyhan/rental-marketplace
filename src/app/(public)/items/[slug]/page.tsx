@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { db } from "@/db/client";
 import { env } from "@/env";
-import { getItemBySlug } from "@/modules/catalog/queries";
+import { getItemBySlug, getStoreTrustStats } from "@/modules/catalog/queries";
 import { recordItemView } from "@/modules/catalog/service";
 import { cheapestTier } from "@/modules/pricing/policy";
 import { getAvailableQty } from "@/modules/availability/service";
@@ -12,10 +12,12 @@ import { formatRupiah } from "@/lib/money";
 import { addHours } from "@/lib/time";
 import { ImageGallery } from "@/components/renthub/image-gallery";
 import { AddToCartPanel } from "@/components/renthub/add-to-cart-panel";
-import { StoreRatingBadge, ItemReviewList } from "@/components/renthub/store-rating";
+import { StoreRatingBadge, StoreTrustLine, ItemReviewList } from "@/components/renthub/store-rating";
 import { jsonLd, breadcrumbList, productWithOffer } from "@/lib/structured-data";
 import { getSession } from "@/lib/session";
 import { listUserAddresses } from "@/modules/identity/queries";
+import { STICKY_CTA_EXTRA_PB_MOBILE } from "@/components/renthub/page-shell";
+import { cn } from "@/lib/utils";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -54,9 +56,10 @@ export default async function ItemDetailPage({ params }: Props) {
 
   // Audit U1.5 — `getStoreRating`/`listItemReviews` existed since Fase 10 with no page ever
   // reading them. Store-level average (this item's own toko), item-level review list.
-  const [storeRating, itemReviews] = await Promise.all([
+  const [storeRating, itemReviews, storeTrustStats] = await Promise.all([
     getStoreRating(db, item.storeId),
     listItemReviews(db, item.id),
+    getStoreTrustStats(db, item.storeId),
   ]);
 
   // Public page: a signed-out visitor still gets the full server-rendered listing, only the
@@ -76,7 +79,15 @@ export default async function ItemDetailPage({ params }: Props) {
   const url = `${env.APP_URL}/items/${item.slug}`;
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-10">
+    // Extra bottom padding (mobile only) clears the STICKY_CTA_MOBILE bar this page renders
+    // via `AddToCartPanel` — on top of the `(public)` layout's own tab-bar clearance, since the
+    // CTA bar sits ABOVE the tab bar and is taller than the gap that clearance alone reserves.
+    <div
+      className={cn(
+        "mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-8 md:py-10 md:pb-10",
+        STICKY_CTA_EXTRA_PB_MOBILE,
+      )}
+    >
       <script
         {...jsonLd(
           breadcrumbList([
@@ -100,7 +111,17 @@ export default async function ItemDetailPage({ params }: Props) {
         )}
       />
 
-      <nav aria-label="Breadcrumb" className="text-sm text-muted-foreground">
+      {/* Design audit (Phase 6.5 finding #12 / Phase 8 conformance sweep) — benchmark
+          marketplaces use a back arrow on mobile product pages and reserve the full breadcrumb
+          trail for desktop, where there's room for it. */}
+      <Link
+        href={`/stores/${item.storeSlug}`}
+        aria-label="Kembali ke toko"
+        className="flex w-fit items-center gap-1 text-sm text-muted-foreground md:hidden"
+      >
+        <span aria-hidden="true">←</span> {item.storeName}
+      </Link>
+      <nav aria-label="Breadcrumb" className="hidden text-sm text-muted-foreground md:block">
         <Link href="/">Beranda</Link> / <Link href={`/stores/${item.storeSlug}`}>{item.storeName}</Link> /{" "}
         <span>{item.name}</span>
       </nav>
@@ -110,19 +131,22 @@ export default async function ItemDetailPage({ params }: Props) {
 
         <div className="flex flex-col gap-4">
           <div>
-            <h1 className="text-2xl font-semibold">{item.name}</h1>
+            <h1 className="font-heading text-2xl font-semibold md:text-3xl">{item.name}</h1>
             <Link href={`/stores/${item.storeSlug}`} className="text-sm text-muted-foreground hover:underline">
               {item.storeName} · {item.storeCity}, {item.storeProvince}
             </Link>
             <div className="mt-1">
               <StoreRatingBadge rating={storeRating} />
             </div>
+            <StoreTrustLine createdAt={item.storeCreatedAt} stats={storeTrustStats} compact />
           </div>
 
+          {/* Design audit (Phase 6.5 finding #4) — price must outweigh the item name (h1
+              above), not read as roughly equal to it. */}
           {tier && (
-            <p className="text-xl font-semibold">
+            <p className="text-3xl font-bold text-primary md:text-4xl">
               {formatRupiah(tier.pricePerUnit)}
-              <span className="text-sm font-normal text-muted-foreground">
+              <span className="text-base font-normal text-muted-foreground">
                 {" "}
                 / {tier.billingUnitHours >= 24 ? "hari" : "jam"}
               </span>
@@ -132,7 +156,7 @@ export default async function ItemDetailPage({ params }: Props) {
           {item.description && <p className="text-sm text-muted-foreground">{item.description}</p>}
 
           {item.cancellationPolicy && (
-            <div className="rounded-xl border border-border p-4 text-sm">
+            <div className="rounded-xl bg-card p-4 text-sm ring-1 ring-foreground/10">
               <h2 className="font-semibold">Kebijakan pembatalan: {item.cancellationPolicy.name}</h2>
               <p className="mt-1 text-muted-foreground">
                 Persentase refund sewa ditentukan oleh waktu pembatalan sebelum periode sewa dimulai.

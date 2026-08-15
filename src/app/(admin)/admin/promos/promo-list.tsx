@@ -46,7 +46,19 @@ export function PromoList({ promoCodes }: { promoCodes: PromoRow[] }) {
               </span>
             </div>
             <div className="flex items-center gap-3">
-              <Badge variant={promo.status === "active" ? "default" : "secondary"}>{promo.status}</Badge>
+              <Badge
+                variant={
+                  promo.status === "active"
+                    ? "success"
+                    : promo.status === "scheduled"
+                      ? "warning"
+                      : promo.status === "disabled"
+                        ? "destructive"
+                        : "secondary"
+                }
+              >
+                {promo.status}
+              </Badge>
               {promo.status !== "disabled" && (
                 <Button
                   variant="outline"

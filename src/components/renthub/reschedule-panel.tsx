@@ -43,6 +43,15 @@ const STATE_LABEL: Record<RescheduleState, string> = {
   expired: "Kedaluwarsa",
 };
 
+const STATE_VARIANT: Record<RescheduleState, "success" | "warning" | "destructive" | "outline"> = {
+  pending: "warning",
+  awaitingPayment: "warning",
+  applied: "success",
+  declined: "destructive",
+  cancelled: "outline",
+  expired: "outline",
+};
+
 const KIND_LABEL: Record<SerializedRescheduleRequest["kind"], string> = {
   reschedule: "Ganti tanggal",
   extend: "Perpanjang",
@@ -145,7 +154,7 @@ export function ReschedulePanel({
     <div className="flex flex-col gap-3 border-t border-border pt-3">
       <div className="flex items-center justify-between gap-2">
         <h3 className="text-xs font-medium text-muted-foreground">Ubah jadwal</h3>
-        {request && <Badge variant={live ? "default" : "outline"}>{STATE_LABEL[request.state]}</Badge>}
+        {request && <Badge variant={STATE_VARIANT[request.state]}>{STATE_LABEL[request.state]}</Badge>}
       </div>
 
       {request && (
@@ -229,7 +238,7 @@ export function RescheduleDecision({
     return (
       <div className="flex flex-col gap-2 border-t border-border pt-3">
         <h3 className="text-xs font-medium text-muted-foreground">Permintaan ubah jadwal</h3>
-        <Badge variant="outline">{STATE_LABEL[request.state]}</Badge>
+        <Badge variant={STATE_VARIANT[request.state]}>{STATE_LABEL[request.state]}</Badge>
       </div>
     );
   }

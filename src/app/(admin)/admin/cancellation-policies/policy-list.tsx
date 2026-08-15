@@ -112,7 +112,7 @@ export function PolicyList({ policies }: { policies: PolicyRow[] }) {
                 {editingId === policy.id ? (
                   <>
                     <Input value={name} onChange={(e) => setName(e.target.value)} className="w-44" />
-                    <select className="h-8 rounded border border-input bg-background px-2 text-xs" value={type} onChange={(e) => setType(e.target.value as typeof type)}>
+                    <select className="h-8 rounded-lg border border-input bg-background px-2 text-xs" value={type} onChange={(e) => setType(e.target.value as typeof type)}>
                       {POLICY_TYPES.map((value) => <option key={value} value={value}>{value}</option>)}
                     </select>
                   </>

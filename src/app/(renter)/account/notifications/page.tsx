@@ -18,7 +18,7 @@ export default async function RenterNotificationsPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-2xl font-semibold">Notifikasi</h1>
+      <h1 className="font-heading text-2xl font-semibold">Notifikasi</h1>
       <NotificationInbox
         items={notifications.map((row) => ({
           id: row.id,

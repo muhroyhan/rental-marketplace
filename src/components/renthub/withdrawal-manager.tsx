@@ -25,6 +25,14 @@ const STATE_LABEL: Record<WithdrawalState, string> = {
   cancelled: "Dibatalkan",
 };
 
+const STATE_VARIANT: Record<WithdrawalState, "success" | "warning" | "destructive" | "outline"> = {
+  pending: "warning",
+  processing: "warning",
+  paid: "success",
+  failed: "destructive",
+  cancelled: "outline",
+};
+
 export type SerializedWithdrawalHistory = {
   id: string;
   fromState: WithdrawalState | null;
@@ -199,7 +207,7 @@ export function WithdrawalManager({
                       Diajukan {formatJakarta(new Date(row.createdAt))}
                     </p>
                   </div>
-                  <Badge variant={row.state === "failed" ? "destructive" : "outline"}>
+                  <Badge variant={STATE_VARIANT[row.state]}>
                     {STATE_LABEL[row.state]}
                   </Badge>
                 </div>

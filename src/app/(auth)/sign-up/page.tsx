@@ -11,7 +11,7 @@ export default function SignUpPage() {
   return (
     <div className="flex flex-col gap-6">
       <div className="space-y-1 text-center">
-        <h1 className="text-2xl font-semibold">Buat akun RentHub</h1>
+        <h1 className="font-heading text-2xl font-semibold">Buat akun RentHub</h1>
         <p className="text-sm text-muted-foreground">Sewa atau tawarkan barang dalam hitungan menit.</p>
       </div>
       <SignUpForm />

@@ -109,10 +109,14 @@ test.describe("Task 2 — Public + Catalog", () => {
   });
 
   test("PUBLIC-004 — apply, persist, and clear location-radius search filters", async ({ page, e2e }) => {
+    // Design audit (Phase 6.5 finding #2 / Phase 9a) — the raw Latitude/Longitude/Radius
+    // inputs this test used to drive were replaced by a city picker (`search-filters.tsx`);
+    // "nearby" is seeded at the picker's own "Jakarta" coordinates so selecting that option
+    // is a real UI interaction, not a coordinate the picker can't actually produce.
     const nearbyId = await e2e.fixtures.createItem({
       name: "Geo Camera Nearby",
-      storeLatitude: -6.2001,
-      storeLongitude: 106.8167,
+      storeLatitude: -6.2088,
+      storeLongitude: 106.8456,
       rentalPriceTier: { minDurationHours: 24, pricePerUnit: 20_000n },
     });
     const distantId = await e2e.fixtures.createItem({
@@ -125,21 +129,21 @@ test.describe("Task 2 — Public + Catalog", () => {
     const distant = await e2e.fixtures.getItemRouteData(distantId);
 
     await page.goto("/search?q=Geo+Camera");
-    await page.getByPlaceholder("Latitude").fill("-6.2");
-    await page.getByPlaceholder("Longitude").fill("106.8167");
-    await page.locator('input[type="number"]').nth(2).fill("25");
-    await page.getByRole("button", { name: "Terapkan lokasi", exact: true }).click();
+    await page.getByRole("button", { name: "Pilih lokasi" }).click();
+    await page.getByRole("button", { name: "Jakarta", exact: true }).click();
 
-    await expect(page).toHaveURL(/lat=-6\.2/);
+    await expect(page).toHaveURL(/lat=-6\.2088/);
     const filteredUrl = new URL(page.url());
-    expect(filteredUrl.searchParams.get("lng")).toBe("106.8167");
+    expect(filteredUrl.searchParams.get("lng")).toBe("106.8456");
     expect(filteredUrl.searchParams.get("radiusKm")).toBe("25");
     expect(filteredUrl.searchParams.get("sort")).toBe("relevance");
     await expect(itemLink(page, nearby.itemName)).toBeVisible();
     await expect(itemLink(page, distant.itemName)).toHaveCount(0);
 
     await page.reload();
-    await expect(page.locator('input[type="number"]').nth(2)).toHaveValue("25");
+    // Persisted: the trigger itself now reads the matched city name instead of "Pilih lokasi".
+    await expect(page.getByRole("button", { name: "Jakarta", exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Jakarta", exact: true }).click();
     await page.getByRole("button", { name: "Hapus lokasi", exact: true }).click();
     await expect(page).not.toHaveURL(/lat=|lng=|radiusKm=/);
     await expect(itemLink(page, nearby.itemName)).toBeVisible();
@@ -147,10 +151,14 @@ test.describe("Task 2 — Public + Catalog", () => {
   });
 
   test("PUBLIC-005 — handle geolocation success, denial, and unavailable browser APIs", async ({ page, baseURL }) => {
+    // Design audit (Phase 6.5 finding #2 / Phase 9a) — "Gunakan lokasi saya" moved inside the
+    // location picker dialog (`search-filters.tsx`), so every case here opens it first via
+    // the "Pilih lokasi" trigger before clicking through to the geolocation button.
     const origin = new URL(baseURL ?? "http://localhost:3100").origin;
     await page.context().grantPermissions(["geolocation"], { origin });
     await page.context().setGeolocation({ latitude: -6.2, longitude: 106.8167 });
     await page.goto("/search");
+    await page.getByRole("button", { name: "Pilih lokasi" }).click();
     await page.getByRole("button", { name: "Gunakan lokasi saya", exact: true }).click();
     await expect(page).toHaveURL(/lat=-6\.2/);
     await expect(page).toHaveURL(/lng=106\.8167/);
@@ -164,6 +172,7 @@ test.describe("Task 2 — Public + Catalog", () => {
     });
     try {
       await deniedPage.goto("/search");
+      await deniedPage.getByRole("button", { name: "Pilih lokasi" }).click();
       await deniedPage.getByRole("button", { name: "Gunakan lokasi saya", exact: true }).click();
       await expect(deniedPage.locator("[data-sonner-toast]")).toContainText("Gagal membaca lokasi");
     } finally {
@@ -179,6 +188,7 @@ test.describe("Task 2 — Public + Catalog", () => {
     });
     try {
       await unavailablePage.goto("/search");
+      await unavailablePage.getByRole("button", { name: "Pilih lokasi" }).click();
       await unavailablePage.getByRole("button", { name: "Gunakan lokasi saya", exact: true }).click();
       await expect(unavailablePage.locator("[data-sonner-toast]")).toContainText("tidak mendukung geolokasi");
     } finally {

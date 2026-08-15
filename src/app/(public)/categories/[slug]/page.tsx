@@ -6,6 +6,7 @@ import { listCategories, listItems } from "@/modules/catalog/queries";
 import { EmptyState } from "@/components/renthub/empty-state";
 import { ItemGrid } from "@/components/renthub/item-grid";
 import { jsonLd, breadcrumbList, itemList } from "@/lib/structured-data";
+import { enrichItemsWithTrustSignals } from "@/lib/enrich-items";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -36,10 +37,12 @@ export default async function CategoryPage({ params }: Props) {
   if (!category) notFound();
 
   const { items } = await listItems(db, { categorySlug: slug, limit: 24 });
+  const itemsWithTrustSignals = await enrichItemsWithTrustSignals(db, items);
+
   const url = `${env.APP_URL}/categories/${slug}`;
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-10">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-8 md:py-10">
       <script
         {...jsonLd(
           breadcrumbList([
@@ -59,12 +62,12 @@ export default async function CategoryPage({ params }: Props) {
         />
       )}
 
-      <h1 className="text-2xl font-semibold">Sewa {category.name}</h1>
+      <h1 className="font-heading text-2xl font-semibold md:text-3xl">Sewa {category.name}</h1>
 
       {items.length === 0 ? (
         <EmptyState title="Belum ada item di kategori ini" />
       ) : (
-        <ItemGrid items={items} />
+        <ItemGrid items={itemsWithTrustSignals} />
       )}
     </div>
   );

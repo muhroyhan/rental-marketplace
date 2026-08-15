@@ -4,12 +4,15 @@ import { redirect } from "next/navigation";
 import { db } from "@/db/client";
 import { requireSession } from "@/lib/session";
 import { listCartLines, revalidateCartPromo } from "@/modules/cart/service";
-import { getActiveCartForUser } from "@/modules/cart/queries";
+import { getActiveCartForUser, listCartLineDisplays, listDeliveryGroups } from "@/modules/cart/queries";
 import { computeLinePricing } from "@/modules/pricing/policy";
+import { findFleet } from "@/modules/delivery/policy";
 import { renterSpendableBalance } from "@/modules/ledger/service";
 import { blockingDebt } from "@/modules/withdrawal/service";
 import { formatRupiah } from "@/lib/money";
-import { CheckoutView } from "./checkout-view";
+import { STICKY_CTA_CLEARANCE_MOBILE } from "@/components/renthub/page-shell";
+import { cn } from "@/lib/utils";
+import { CheckoutView, type CheckoutAddress, type CheckoutDeliveryGroup, type CheckoutViewLine } from "./checkout-view";
 
 export const metadata: Metadata = {
   title: "Checkout — RentHub",
@@ -42,6 +45,44 @@ export default async function CheckoutPage() {
   const priced = await listCartLines(db, cartRow.id);
   if (priced.length === 0) redirect("/cart");
 
+  // Read-only recap data — the same two queries `cart/page.tsx` already uses for display.
+  // Nothing here re-derives pricing or delivery grouping; it only presents what `priced` and
+  // `revalidateCartPromo` above already computed.
+  const [displays, deliveryGroupRows] = await Promise.all([
+    listCartLineDisplays(db, cartRow.id),
+    listDeliveryGroups(db, cartRow.id),
+  ]);
+  const displayById = new Map(displays.map((row) => [row.id, row]));
+
+  const recapLines: CheckoutViewLine[] = priced.map((line) => {
+    const display = displayById.get(line.id);
+    return {
+      id: line.id,
+      itemName: display?.itemName ?? "Item",
+      itemSlug: display?.itemSlug ?? "",
+      imageUrl: display?.imageUrl ?? null,
+      storeName: display?.storeName ?? "",
+      storeSlug: display?.storeSlug ?? "",
+      qty: line.qty,
+      periodStart: line.period.start.toISOString(),
+      periodEnd: line.period.end.toISOString(),
+    };
+  });
+
+  const recapDeliveryGroups: CheckoutDeliveryGroup[] = deliveryGroupRows.map((group) => ({
+    id: group.id,
+    // `findFleet` is a pure lookup against the local fleet table (`modules/delivery/policy`),
+    // read here only for its human-readable name — never used to recompute a fee.
+    fleetName: findFleet(group.fleetId)?.name ?? group.fleetId,
+    deliveryFee: group.deliveryFee.toString(),
+    addressLabel: group.addressLabel,
+    addressFull: group.addressFull,
+  }));
+
+  const recapAddresses: CheckoutAddress[] = [
+    ...new Map(recapDeliveryGroups.map((group) => [group.addressFull, { label: group.addressLabel, full: group.addressFull }])).values(),
+  ];
+
   const pricings = priced.map((line) =>
     computeLinePricing({
       tiers: line.tiers,
@@ -72,8 +113,8 @@ export default async function CheckoutPage() {
   const debt = await blockingDebt(db, session.user.id);
 
   return (
-    <div className="flex flex-col gap-6">
-      <h1 className="text-2xl font-semibold">Checkout</h1>
+    <div className={cn("flex flex-col gap-6", STICKY_CTA_CLEARANCE_MOBILE)}>
+      <h1 className="font-heading text-2xl font-semibold">Checkout</h1>
       {debt !== null && (
         <p className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
           Anda punya tagihan tertunggak {formatRupiah(debt)} yang akan ditambahkan ke
@@ -91,6 +132,9 @@ export default async function CheckoutPage() {
         </p>
       )}
       <CheckoutView
+        addresses={recapAddresses}
+        lines={recapLines}
+        deliveryGroups={recapDeliveryGroups}
         rentSubtotal={rentSubtotal.toString()}
         renterFee={renterFee.toString()}
         deliveryFee={deliveryFee.toString()}

@@ -58,7 +58,7 @@ export function SignUpForm() {
           <FieldError errors={[form.formState.errors.phone]} />
         </Field>
 
-        <Button type="submit" disabled={pending} className="w-full">
+        <Button type="submit" disabled={pending} size="lg" className="w-full">
           {pending ? "Mendaftar..." : "Daftar"}
         </Button>
       </FieldGroup>

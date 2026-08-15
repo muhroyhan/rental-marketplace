@@ -4,6 +4,7 @@ import { db } from "@/db/client";
 import { requireRole } from "@/lib/session";
 import { listDisputesForAdmin } from "@/modules/dispute/service";
 import { EmptyState } from "@/components/renthub/empty-state";
+import { FilterPillNav } from "@/components/renthub/filter-pill-nav";
 import { Card, CardContent } from "@/components/ui/card";
 import { formatRupiah } from "@/lib/money";
 import { formatJakarta } from "@/lib/time";
@@ -42,21 +43,7 @@ export default async function AdminDisputesPage({
         </p>
       </div>
 
-      <nav className="flex gap-2 text-sm">
-        {STATES.map((option) => (
-          <Link
-            key={option.value}
-            href={`/admin/disputes?state=${option.value}`}
-            className={
-              option.value === activeState
-                ? "rounded-lg bg-primary px-3 py-1.5 font-medium text-primary-foreground"
-                : "rounded-lg border border-border px-3 py-1.5 hover:bg-muted"
-            }
-          >
-            {option.label}
-          </Link>
-        ))}
-      </nav>
+      <FilterPillNav basePath="/admin/disputes" paramName="state" options={STATES} active={activeState} />
 
       {disputes.length === 0 ? (
         <EmptyState

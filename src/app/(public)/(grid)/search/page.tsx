@@ -2,12 +2,12 @@ import type { Metadata } from "next";
 import { db } from "@/db/client";
 import { env } from "@/env";
 import { getSession } from "@/lib/session";
-import { listRecentlyViewedItems, type ItemSummary } from "@/modules/catalog/queries";
-import { getStoreRating } from "@/modules/dispute/review";
+import { listRecentlyViewedItems } from "@/modules/catalog/queries";
 import { getDefaultSearchProvider, type SearchSort } from "@/integrations/search";
 import { EmptyState } from "@/components/renthub/empty-state";
 import { ItemGrid } from "@/components/renthub/item-grid";
 import { jsonLd, breadcrumbList, itemList } from "@/lib/structured-data";
+import { enrichItemsWithTrustSignals } from "@/lib/enrich-items";
 import { SearchFilters } from "./search-filters";
 
 type Props = {
@@ -60,30 +60,15 @@ export default async function SearchPage({ searchParams }: Props) {
     session ? listRecentlyViewedItems(db, { userId: session.user.id, limit: 12 }) : Promise.resolve([]),
   ]);
 
-  // Audit U1.5 — one `getStoreRating` per UNIQUE store on the page, not per item: a result
-  // page commonly has several items from the same toko, and the average is identical for
-  // all of them. Reuses `getStoreRating` verbatim; no averaging logic re-implemented here.
-  const uniqueStoreIds = [...new Set(items.map((item) => item.storeId))];
-  const ratingByStore = new Map(
-    await Promise.all(
-      uniqueStoreIds.map(async (storeId) => [storeId, await getStoreRating(db, storeId)] as const),
-    ),
-  );
-  const itemsWithRating: ItemSummary[] = items.map((item) => {
-    const rating = ratingByStore.get(item.storeId);
-    return {
-      ...item,
-      // `getStoreRating` returns `overall: null` for a zero-review store; narrow that away
-      // here rather than widen `ItemSummary.storeRating`'s type to admit it — `ItemGrid`
-      // should never have to re-derive "unrated" from a null `overall` it was handed.
-      storeRating: rating && rating.overall !== null ? { overall: rating.overall, count: rating.count } : null,
-    };
-  });
+  const [itemsWithTrustSignals, recentItemsWithTrustSignals] = await Promise.all([
+    enrichItemsWithTrustSignals(db, items),
+    enrichItemsWithTrustSignals(db, recentItems),
+  ]);
 
   const url = `${env.APP_URL}/search${query ? `?q=${encodeURIComponent(query)}` : ""}`;
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-10">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-8 md:py-10">
       <script
         {...jsonLd(
           breadcrumbList([
@@ -112,20 +97,22 @@ export default async function SearchPage({ searchParams }: Props) {
         sort={resolvedSort ?? "relevance"}
       />
 
-      <h1 className="text-2xl font-semibold">{query ? `Hasil untuk "${query}"` : "Cari barang untuk disewa"}</h1>
+      <h1 className="font-heading text-2xl font-semibold">
+        {query ? `Hasil untuk "${query}"` : "Cari barang untuk disewa"}
+      </h1>
 
       {isBrowsing ? (
         <EmptyState title="Ketik kata kunci atau atur lokasi untuk mencari" />
       ) : items.length === 0 ? (
         <EmptyState title="Tidak ada hasil untuk pencarian ini" description="Coba hapus filter atau gunakan kata kunci lain." />
       ) : (
-        <ItemGrid items={itemsWithRating} />
+        <ItemGrid items={itemsWithTrustSignals} />
       )}
 
       {recentItems.length > 0 && (
         <div className="flex flex-col gap-3 border-t border-border pt-6">
           <h2 className="text-lg font-semibold">Baru dilihat</h2>
-          <ItemGrid items={recentItems} />
+          <ItemGrid items={recentItemsWithTrustSignals} />
         </div>
       )}
     </div>

@@ -36,7 +36,7 @@ export function ItemModerationList({ items }: { items: ItemRow[] }) {
               <span className="text-xs text-muted-foreground">{item.storeName}</span>
             </div>
             <div className="flex items-center gap-3">
-              <Badge variant={item.isPublished ? "default" : "secondary"}>
+              <Badge variant={item.isPublished ? "success" : "secondary"}>
                 {item.isPublished ? "Published" : "Draft"}
               </Badge>
               {item.isPublished && (

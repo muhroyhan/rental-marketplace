@@ -46,7 +46,7 @@ export default async function VendorItemsPage() {
                   <div className="flex flex-col gap-1">
                     <span className="line-clamp-1 text-sm font-medium">{item.name}</span>
                     <div className="flex items-center justify-between">
-                      <Badge variant={item.isPublished ? "default" : "outline"}>
+                      <Badge variant={item.isPublished ? "success" : "outline"}>
                         {item.isPublished ? "Terpublikasi" : "Draft"}
                       </Badge>
                       {item.cheapestPrice !== null && (

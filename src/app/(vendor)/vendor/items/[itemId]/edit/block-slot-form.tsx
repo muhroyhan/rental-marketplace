@@ -30,7 +30,7 @@ export function BlockSlotForm({ itemId, quantity }: { itemId: string; quantity: 
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-wrap items-end gap-3 rounded-xl border border-border p-4">
+    <form onSubmit={submit} className="flex flex-wrap items-end gap-3 rounded-xl bg-card p-4 ring-1 ring-foreground/10">
       <div className="w-full"><h2 className="font-semibold">Blokir tanggal</h2><p className="text-sm text-muted-foreground">Gunakan untuk servis, pemakaian internal, atau libur.</p></div>
       <label className="flex flex-col gap-1 text-sm">Mulai<Input type="datetime-local" value={start} onChange={(e) => setStart(e.target.value)} required /></label>
       <label className="flex flex-col gap-1 text-sm">Selesai<Input type="datetime-local" value={end} onChange={(e) => setEnd(e.target.value)} required /></label>

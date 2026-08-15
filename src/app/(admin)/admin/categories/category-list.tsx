@@ -63,7 +63,7 @@ export function CategoryList({ categories }: { categories: CategoryRow[] }) {
           <CardContent className="flex flex-col gap-2 py-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                {editingId === cat.id ? <input className="h-8 rounded border border-input px-2" value={name} onChange={(e) => setName(e.target.value)} /> : <span className="font-medium">{cat.name}</span>}
+                {editingId === cat.id ? <input className="h-8 rounded-lg border border-input px-2" value={name} onChange={(e) => setName(e.target.value)} /> : <span className="font-medium">{cat.name}</span>}
                 <span className="ml-2 text-xs text-muted-foreground">/{cat.slug}</span>
               </div>
               <div className="flex gap-2">
@@ -76,7 +76,7 @@ export function CategoryList({ categories }: { categories: CategoryRow[] }) {
                 {cat.subcategories.map((sub) => (
                   <div key={sub.id} className="flex items-center justify-between text-sm">
                     <span className="flex items-center gap-2">
-                      {editingId === sub.id ? <input className="h-8 rounded border border-input px-2" value={name} onChange={(e) => setName(e.target.value)} /> : sub.name} <span className="text-xs text-muted-foreground">/{sub.slug}</span>
+                      {editingId === sub.id ? <input className="h-8 rounded-lg border border-input px-2" value={name} onChange={(e) => setName(e.target.value)} /> : sub.name} <span className="text-xs text-muted-foreground">/{sub.slug}</span>
                     </span>
                     <div className="flex gap-2">
                       {editingId === sub.id ? <Button variant="outline" size="sm" disabled={pendingId === sub.id || name.trim() === ""} onClick={() => save(sub.id, true)}>Simpan</Button> : <Button variant="ghost" size="sm" onClick={() => { setEditingId(sub.id); setName(sub.name); }}>Edit</Button>}

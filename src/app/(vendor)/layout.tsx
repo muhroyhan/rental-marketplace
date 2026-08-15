@@ -1,7 +1,16 @@
 import { redirect } from "next/navigation";
-import Link from "next/link";
 import { getSession } from "@/lib/session";
-import { SignOutButton } from "@/components/renthub/sign-out-button";
+import { OperatorNav, type OperatorNavItem } from "@/components/renthub/operator-nav";
+import { PageShell } from "@/components/renthub/page-shell";
+
+const VENDOR_NAV: OperatorNavItem[] = [
+  { href: "/vendor/dashboard", label: "Dashboard" },
+  { href: "/vendor/items", label: "Item Saya" },
+  { href: "/vendor/promos", label: "Promo" },
+  { href: "/vendor/orders", label: "Pesanan Masuk" },
+  { href: "/vendor/withdrawals", label: "Pencairan" },
+  { href: "/vendor/notifications", label: "Notifikasi" },
+];
 
 export default async function VendorLayout({ children }: { children: React.ReactNode }) {
   const session = await getSession();
@@ -11,29 +20,9 @@ export default async function VendorLayout({ children }: { children: React.React
   // concern (`/vendor/stores/new` needs the OPPOSITE check: redirect away once one exists).
 
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-8">
-      <nav className="flex items-center gap-4 border-b border-border pb-4 text-sm">
-        <Link href="/vendor/dashboard" className="font-medium hover:underline">
-          Dashboard
-        </Link>
-        <Link href="/vendor/items" className="hover:underline">
-          Item Saya
-        </Link>
-        <Link href="/vendor/promos" className="hover:underline">
-          Promo
-        </Link>
-        <Link href="/vendor/orders" className="hover:underline">
-          Pesanan Masuk
-        </Link>
-        <Link href="/vendor/withdrawals" className="hover:underline">
-          Pencairan
-        </Link>
-        <Link href="/vendor/notifications" className="hover:underline">
-          Notifikasi
-        </Link>
-        <SignOutButton className="ml-auto hover:underline" />
-      </nav>
+    <PageShell variant="operator">
+      <OperatorNav items={VENDOR_NAV} />
       {children}
-    </div>
+    </PageShell>
   );
 }

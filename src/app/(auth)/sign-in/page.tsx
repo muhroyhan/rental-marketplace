@@ -11,7 +11,7 @@ export default function SignInPage() {
   return (
     <div className="flex flex-col gap-6">
       <div className="space-y-1 text-center">
-        <h1 className="text-2xl font-semibold">Masuk ke RentHub</h1>
+        <h1 className="font-heading text-2xl font-semibold">Masuk ke RentHub</h1>
       </div>
       <SignInForm />
       <p className="text-center text-sm text-muted-foreground">

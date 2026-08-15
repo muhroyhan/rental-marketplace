@@ -12,6 +12,7 @@ import {
   itemRentalPrice,
   itemView,
 } from "@/db/schema/catalog";
+import { orderLine } from "@/db/schema/order";
 import { canPublishItem } from "./policy";
 import type { Rupiah } from "@/lib/money";
 
@@ -27,6 +28,7 @@ export type ItemSummary = {
   name: string;
   city: string;
   province: string;
+  storeId: string;
   storeSlug: string;
   storeName: string;
   imageUrl: string | null;
@@ -39,6 +41,13 @@ export type ItemSummary = {
    * badge only when this is present AND non-null.
    */
   storeRating?: { overall: number; count: number } | null;
+  /**
+   * Design audit (Phase 6.5 finding #3) — "kali disewa" card metadata. Same opt-in
+   * convention as `storeRating`: `undefined` unless a caller merged in `getRentedCounts`,
+   * `0` is a real, displayable count (unlike ratings, zero rentals isn't hidden — it just
+   * doesn't render the line at all, same effect via the `> 0` check at the call site).
+   */
+  rentedCount?: number;
 };
 
 export type Category = { id: string; name: string; slug: string };
@@ -61,6 +70,8 @@ export type ItemDetail = {
   storeName: string;
   storeCity: string;
   storeProvince: string;
+  /** Design audit (Phase 6.5 finding #5) — trust-layer "Bergabung sejak" on item detail. */
+  storeCreatedAt: Date;
   images: { url: string; sortOrder: number }[];
   rentalPriceTiers: {
     minDurationHours: number;
@@ -82,6 +93,8 @@ export type StoreDetail = {
   description: string | null;
   city: string;
   province: string;
+  /** Design audit (Phase 6.5 finding #5) — trust-layer "Bergabung sejak" on the store header. */
+  createdAt: Date;
 };
 
 /**
@@ -147,6 +160,7 @@ async function queryItems(
       slug: item.slug,
       name: item.name,
       updatedAt: item.updatedAt,
+      storeId: store.id,
       storeSlug: store.slug,
       storeName: store.name,
       city: store.city,
@@ -184,6 +198,7 @@ async function queryItems(
       name: row.name,
       city: row.city,
       province: row.province,
+      storeId: row.storeId,
       storeSlug: row.storeSlug,
       storeName: row.storeName,
       imageUrl: imageByItem.get(row.id) ?? null,
@@ -221,6 +236,7 @@ export async function getItemBySlug(executor: Executor, slug: string): Promise<I
       storeName: store.name,
       storeCity: store.city,
       storeProvince: store.province,
+      storeCreatedAt: store.createdAt,
     })
     .from(item)
     .innerJoin(store, eq(item.storeId, store.id))
@@ -275,11 +291,59 @@ export async function getStoreBySlug(executor: Executor, slug: string): Promise<
       description: store.description,
       city: store.city,
       province: store.province,
+      createdAt: store.createdAt,
     })
     .from(store)
     .where(and(eq(store.slug, slug), eq(store.isActive, true)));
 
   return row ?? null;
+}
+
+export type StoreTrustStats = { publishedItemCount: number; completedRentalCount: number };
+
+/**
+ * Design audit (Phase 6.5 finding #5) — the store trust layer's two REAL, verifiable
+ * signals beyond the review rating (`getStoreRating`, `modules/dispute/review.ts`): how
+ * much the store has actually published, and how many rentals it has actually completed.
+ * Deliberately does NOT invent a tier/badge ("Power Merchant") or a response-rate number —
+ * neither exists anywhere in the schema, and fabricating one would be a fake trust signal
+ * on a page whose whole point is trust.
+ */
+export async function getStoreTrustStats(executor: Executor, storeId: string): Promise<StoreTrustStats> {
+  const [[publishedRow], [rentalRow]] = await Promise.all([
+    executor
+      .select({ count: sql<string>`count(*)` })
+      .from(item)
+      .where(and(eq(item.storeId, storeId), eq(item.isPublished, true))),
+    executor
+      .select({ count: sql<string>`count(*)` })
+      .from(orderLine)
+      .where(and(eq(orderLine.storeId, storeId), inArray(orderLine.status, ["completed", "returned"]))),
+  ]);
+
+  return {
+    publishedItemCount: Number(publishedRow?.count ?? 0),
+    completedRentalCount: Number(rentalRow?.count ?? 0),
+  };
+}
+
+/**
+ * Design audit (Phase 6.5 finding #3) — "kali disewa" card metadata, one round trip per
+ * page for however many items are on it (same batching shape as `getStoreRating`'s callers:
+ * fetch by id set, merge onto `ItemSummary` at the call site). Counts completed rentals per
+ * item, not per store — a store's total (`getStoreTrustStats`) and an individual item's
+ * count are different numbers.
+ */
+export async function getRentedCounts(executor: Executor, itemIds: string[]): Promise<Map<string, number>> {
+  if (itemIds.length === 0) return new Map();
+
+  const rows = await executor
+    .select({ itemId: orderLine.itemId, count: sql<string>`count(*)` })
+    .from(orderLine)
+    .where(and(inArray(orderLine.itemId, itemIds), inArray(orderLine.status, ["completed", "returned"])))
+    .groupBy(orderLine.itemId);
+
+  return new Map(rows.map((row) => [row.itemId, Number(row.count)]));
 }
 
 /** Feeds `app/sitemap.ts`'s store entries — active stores only, same visibility rule as everything else here. */
@@ -558,6 +622,7 @@ export async function listRecentlyViewedItems(
       id: item.id,
       slug: item.slug,
       name: item.name,
+      storeId: store.id,
       storeSlug: store.slug,
       storeName: store.name,
       city: store.city,
@@ -590,6 +655,7 @@ export async function listRecentlyViewedItems(
       name: row.name,
       city: row.city,
       province: row.province,
+      storeId: row.storeId,
       storeSlug: row.storeSlug,
       storeName: row.storeName,
       imageUrl: imageByItem.get(row.id) ?? null,

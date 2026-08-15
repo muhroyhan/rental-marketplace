@@ -2,12 +2,13 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { db } from "@/db/client";
 import { env } from "@/env";
-import { getStoreBySlug, listItems } from "@/modules/catalog/queries";
+import { getStoreBySlug, getStoreTrustStats, listItems } from "@/modules/catalog/queries";
 import { getStoreRating } from "@/modules/dispute/review";
 import { EmptyState } from "@/components/renthub/empty-state";
 import { ItemGrid } from "@/components/renthub/item-grid";
-import { StoreRatingBadge } from "@/components/renthub/store-rating";
+import { StoreRatingBadge, StoreTrustLine } from "@/components/renthub/store-rating";
 import { jsonLd, breadcrumbList, localBusiness } from "@/lib/structured-data";
+import { enrichItemsWithTrustSignals } from "@/lib/enrich-items";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -42,16 +43,18 @@ export default async function StorePage({ params }: Props) {
   const store = await getStoreBySlug(db, slug);
   if (!store) notFound();
 
-  const [{ items }, storeRating] = await Promise.all([
+  const [{ items }, storeRating, trustStats] = await Promise.all([
     listItems(db, { storeId: store.id, limit: 24 }),
     // Audit U1.5 — one call for the whole page, not once per item card: every card on this
     // page shares the same store, so repeating the badge per item would be noise, not signal.
     getStoreRating(db, store.id),
+    getStoreTrustStats(db, store.id),
   ]);
+  const itemsWithTrustSignals = await enrichItemsWithTrustSignals(db, items);
   const url = `${env.APP_URL}/stores/${slug}`;
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-10">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-8 md:py-10">
       <script
         {...jsonLd(
           breadcrumbList([
@@ -72,26 +75,27 @@ export default async function StorePage({ params }: Props) {
         )}
       />
 
-      <div className="flex items-center gap-4">
-        <div className="flex size-16 shrink-0 items-center justify-center rounded-full bg-muted text-lg font-semibold">
+      <div className="flex items-center gap-4 rounded-xl bg-card p-4 ring-1 ring-foreground/10">
+        <div className="flex size-16 shrink-0 items-center justify-center rounded-full bg-primary/10 text-lg font-semibold text-primary">
           {initials(store.name)}
         </div>
-        <div>
-          <h1 className="text-2xl font-semibold">{store.name}</h1>
+        <div className="flex flex-col gap-0.5">
+          <h1 className="font-heading text-2xl font-semibold md:text-3xl">{store.name}</h1>
           <p className="text-sm text-muted-foreground">
             {store.city}, {store.province}
           </p>
           <StoreRatingBadge rating={storeRating} />
+          <StoreTrustLine createdAt={store.createdAt} stats={trustStats} />
         </div>
       </div>
 
       {store.description && <p className="text-sm text-muted-foreground">{store.description}</p>}
 
       <h2 className="text-xl font-semibold">Item dari toko ini</h2>
-      {items.length === 0 ? (
+      {itemsWithTrustSignals.length === 0 ? (
         <EmptyState title="Toko ini belum punya item yang dipublikasikan" />
       ) : (
-        <ItemGrid items={items} />
+        <ItemGrid items={itemsWithTrustSignals} />
       )}
     </div>
   );

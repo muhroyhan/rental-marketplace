@@ -1,7 +1,23 @@
 import { redirect } from "next/navigation";
-import Link from "next/link";
 import { getSession } from "@/lib/session";
-import { SignOutButton } from "@/components/renthub/sign-out-button";
+import { OperatorNav, type OperatorNavItem } from "@/components/renthub/operator-nav";
+import { PageShell } from "@/components/renthub/page-shell";
+
+const ADMIN_NAV: OperatorNavItem[] = [
+  { href: "/admin/kyc", label: "Verifikasi KYC" },
+  { href: "/admin/items", label: "Item" },
+  { href: "/admin/users", label: "Pengguna" },
+  { href: "/admin/promos", label: "Promo" },
+  { href: "/admin/categories", label: "Kategori" },
+  { href: "/admin/cancellation-policies", label: "Kebijakan Pembatalan" },
+  { href: "/admin/units", label: "Satuan" },
+  { href: "/admin/dashboard", label: "Dashboard" },
+  { href: "/admin/orders", label: "Order" },
+  { href: "/admin/disputes", label: "Dispute" },
+  { href: "/admin/withdrawals", label: "Penarikan" },
+  { href: "/admin/deposits", label: "Deposit" },
+  { href: "/admin/audit-log", label: "Audit Log" },
+];
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const session = await getSession();
@@ -9,50 +25,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   if (session.user.role !== "admin") redirect("/");
 
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-8">
-      <nav className="flex items-center gap-4 border-b border-border pb-4 text-sm">
-        <Link href="/admin/kyc" className="font-medium hover:underline">
-          Verifikasi KYC
-        </Link>
-        <Link href="/admin/items" className="hover:underline">
-          Item
-        </Link>
-        <Link href="/admin/users" className="hover:underline">
-          Pengguna
-        </Link>
-        <Link href="/admin/promos" className="hover:underline">
-          Promo
-        </Link>
-        <Link href="/admin/categories" className="hover:underline">
-          Kategori
-        </Link>
-        <Link href="/admin/cancellation-policies" className="hover:underline">
-          Kebijakan Pembatalan
-        </Link>
-        <Link href="/admin/units" className="hover:underline">
-          Satuan
-        </Link>
-        <Link href="/admin/dashboard" className="hover:underline">
-          Dashboard
-        </Link>
-        <Link href="/admin/orders" className="hover:underline">
-          Order
-        </Link>
-        <Link href="/admin/disputes" className="hover:underline">
-          Dispute
-        </Link>
-        <Link href="/admin/withdrawals" className="hover:underline">
-          Penarikan
-        </Link>
-        <Link href="/admin/deposits" className="hover:underline">
-          Deposit
-        </Link>
-        <Link href="/admin/audit-log" className="hover:underline">
-          Audit Log
-        </Link>
-        <SignOutButton className="ml-auto hover:underline" />
-      </nav>
+    <PageShell variant="operator">
+      <OperatorNav items={ADMIN_NAV} />
       {children}
-    </div>
+    </PageShell>
   );
 }
