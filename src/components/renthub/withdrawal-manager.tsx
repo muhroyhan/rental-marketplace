@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { EmptyState } from "@/components/renthub/empty-state";
+import { GuideAnchor } from "@/components/guide/guide-anchor";
 import type { withdrawalStateEnum } from "@/db/schema/withdrawal";
 import { formatRupiah } from "@/lib/money";
 import { formatJakarta } from "@/lib/time";
@@ -181,9 +182,23 @@ export function WithdrawalManager({
                   ))}
                 </select>
               </label>
-              <Button className="w-fit" disabled={pending || amount.trim() === ""} onClick={onSubmit}>
-                {pending ? "Mengajukan..." : "Ajukan penarikan"}
-              </Button>
+              {/*
+                Guide-scoped to vendor only (G5): this component also renders at
+                `/account/withdrawals` for renters, and `withdrawal.balance-check-write`'s
+                citations are specifically about the vendor/admin-facing payout path — showing
+                it there would be a correct-sounding callout in the wrong context.
+              */}
+              {scope === "vendor" ? (
+                <GuideAnchor id="withdrawal.balance-check-write">
+                  <Button className="w-fit" disabled={pending || amount.trim() === ""} onClick={onSubmit}>
+                    {pending ? "Mengajukan..." : "Ajukan penarikan"}
+                  </Button>
+                </GuideAnchor>
+              ) : (
+                <Button className="w-fit" disabled={pending || amount.trim() === ""} onClick={onSubmit}>
+                  {pending ? "Mengajukan..." : "Ajukan penarikan"}
+                </Button>
+              )}
             </div>
           )}
         </CardContent>

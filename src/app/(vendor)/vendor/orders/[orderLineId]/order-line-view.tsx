@@ -14,6 +14,7 @@ import { RenterReviewPanel } from "@/components/renthub/review-panel";
 import { formatRupiah } from "@/lib/money";
 import { formatJakarta } from "@/lib/time";
 import type { ActionResult } from "@/lib/action-result";
+import { GuideAnchor } from "@/components/guide/guide-anchor";
 import {
   confirmOrderAction,
   declineOrderAction,
@@ -132,9 +133,11 @@ export function OrderLineView({ initial: line }: { initial: VendorLineDetailView
       <div className="flex flex-wrap gap-2">
         {line.status === "awaitingConfirmation" && (
           <>
-            <Button disabled={pending} onClick={() => run(() => confirmOrderAction(line.id), "Pesanan dikonfirmasi.")}>
-              Konfirmasi
-            </Button>
+            <GuideAnchor id="order.vendor-confirmed-forfeiture" inline>
+              <Button disabled={pending} onClick={() => run(() => confirmOrderAction(line.id), "Pesanan dikonfirmasi.")}>
+                Konfirmasi
+              </Button>
+            </GuideAnchor>
             <Button
               variant="destructive"
               disabled={pending}
@@ -167,12 +170,14 @@ export function OrderLineView({ initial: line }: { initial: VendorLineDetailView
         )}
 
         {line.status === "renting" && (
-          <Button
-            disabled={pending}
-            onClick={() => run(() => inspectAndFinishAction(line.id), "Item diperiksa, jendela sengketa dibuka.")}
-          >
-            Periksa & selesaikan
-          </Button>
+          <GuideAnchor id="order.two-phase-settlement" inline>
+            <Button
+              disabled={pending}
+              onClick={() => run(() => inspectAndFinishAction(line.id), "Item diperiksa, jendela sengketa dibuka.")}
+            >
+              Periksa & selesaikan
+            </Button>
+          </GuideAnchor>
         )}
       </div>
 

@@ -29,5 +29,6 @@ export default defineConfig({
      * completely intact.
      */
     fileParallelism: false,
+    exclude: ['e2e/**']
   },
 });

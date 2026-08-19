@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
+import { GuideAnchor } from "@/components/guide/guide-anchor";
 import {
   previewDisputeSplitAction,
   resolveDisputeAction,
@@ -80,46 +81,50 @@ export function ResolveForm({ disputeId }: { disputeId: string }) {
     <div className="flex flex-col gap-4">
       <h2 className="text-base font-semibold">Putuskan</h2>
 
-      <div className="flex flex-wrap gap-3">
-        <div className="flex flex-col gap-1">
-          <label htmlFor="awardToVendor" className="text-xs text-muted-foreground">
-            Ganti rugi ke vendor (dari deposit)
-          </label>
-          <Input
-            id="awardToVendor"
-            inputMode="numeric"
-            value={awardToVendor}
-            onChange={(e) => edit(setAwardToVendor)(e.target.value)}
-            className="w-52"
-          />
+      <GuideAnchor id="dispute.two-funding-sources">
+        <div className="flex flex-wrap gap-3">
+          <div className="flex flex-col gap-1">
+            <label htmlFor="awardToVendor" className="text-xs text-muted-foreground">
+              Ganti rugi ke vendor (dari deposit)
+            </label>
+            <Input
+              id="awardToVendor"
+              inputMode="numeric"
+              value={awardToVendor}
+              onChange={(e) => edit(setAwardToVendor)(e.target.value)}
+              className="w-52"
+            />
+          </div>
+          <div className="flex flex-col gap-1">
+            <label htmlFor="awardToRenter" className="text-xs text-muted-foreground">
+              Kompensasi ke renter (dari uang vendor)
+            </label>
+            <Input
+              id="awardToRenter"
+              inputMode="numeric"
+              value={awardToRenter}
+              onChange={(e) => edit(setAwardToRenter)(e.target.value)}
+              className="w-52"
+            />
+          </div>
+          <div className="flex flex-1 flex-col gap-1">
+            <label htmlFor="note" className="text-xs text-muted-foreground">
+              Catatan
+            </label>
+            <Input id="note" value={note} onChange={(e) => setNote(e.target.value)} />
+          </div>
         </div>
-        <div className="flex flex-col gap-1">
-          <label htmlFor="awardToRenter" className="text-xs text-muted-foreground">
-            Kompensasi ke renter (dari uang vendor)
-          </label>
-          <Input
-            id="awardToRenter"
-            inputMode="numeric"
-            value={awardToRenter}
-            onChange={(e) => edit(setAwardToRenter)(e.target.value)}
-            className="w-52"
-          />
-        </div>
-        <div className="flex flex-1 flex-col gap-1">
-          <label htmlFor="note" className="text-xs text-muted-foreground">
-            Catatan
-          </label>
-          <Input id="note" value={note} onChange={(e) => setNote(e.target.value)} />
-        </div>
-      </div>
+      </GuideAnchor>
 
       <div className="flex flex-wrap items-center gap-2">
         <Button type="button" variant="outline" disabled={pending} onClick={runPreview}>
           {pending && !preview ? "Menghitung..." : "Lihat perhitungan"}
         </Button>
-        <Button type="button" disabled={pending || !preview || (shortfall && !acknowledged)} onClick={submit}>
-          {pending && preview ? "Memproses..." : "Selesaikan dispute"}
-        </Button>
+        <GuideAnchor id="dispute.settles-line-directly" inline>
+          <Button type="button" disabled={pending || !preview || (shortfall && !acknowledged)} onClick={submit}>
+            {pending && preview ? "Memproses..." : "Selesaikan dispute"}
+          </Button>
+        </GuideAnchor>
         {!preview && (
           <span className="text-xs text-muted-foreground">
             Lihat perhitungan dulu — nominal di atas batas dana akan dipotong otomatis.

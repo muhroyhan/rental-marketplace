@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { formatRupiah } from "@/lib/money";
 import { formatJakarta } from "@/lib/time";
 import type { OrderLineStatus } from "@/modules/order/policy";
+import { GuideAnchor } from "@/components/guide/guide-anchor";
 
 export const metadata: Metadata = {
   title: "Order — Admin RentHub",
@@ -96,7 +97,9 @@ export default async function AdminOrdersPage({
                   </div>
                   <div className="flex items-center gap-3">
                     <span className="font-medium">{formatRupiah(order.capturedTotal)}</span>
-                    <OrderStatusBadge status={order.aggregateStatus} />
+                    <GuideAnchor id="order.status-aggregation" inline>
+                      <OrderStatusBadge status={order.aggregateStatus} />
+                    </GuideAnchor>
                   </div>
                 </CardContent>
               </Card>

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requireRole } from "@/lib/session";
+import { GuideAnchor } from "@/components/guide/guide-anchor";
 import { BanUserForm } from "./ban-user-form";
 import { UnbanUserForm } from "./unban-user-form";
 import { SetRoleForm } from "./set-role-form";
@@ -28,17 +29,21 @@ export default async function AdminUsersPage() {
 
       <section className="flex flex-col gap-3 border-t border-border pt-6">
         <h2 className="text-base font-semibold">Ubah peran</h2>
-        <p className="text-sm text-muted-foreground">
-          Admin terakhir tidak bisa diturunkan — platform harus selalu punya satu admin yang bisa masuk.
-        </p>
+        <GuideAnchor id="identity.last-admin-guard">
+          <p className="text-sm text-muted-foreground">
+            Admin terakhir tidak bisa diturunkan — platform harus selalu punya satu admin yang bisa masuk.
+          </p>
+        </GuideAnchor>
         <SetRoleForm />
       </section>
 
       <section className="flex flex-col gap-3 border-t border-border pt-6">
         <h2 className="text-base font-semibold">Ban pengguna</h2>
-        <p className="text-sm text-muted-foreground">
-          Ban langsung memutus sesi aktif pengguna dan menolak setiap aksi berikutnya.
-        </p>
+        <GuideAnchor id="identity.ban-session-revocation">
+          <p className="text-sm text-muted-foreground">
+            Ban langsung memutus sesi aktif pengguna dan menolak setiap aksi berikutnya.
+          </p>
+        </GuideAnchor>
         <BanUserForm />
       </section>
 

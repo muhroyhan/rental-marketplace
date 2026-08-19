@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { GuideAnchor } from "@/components/guide/guide-anchor";
 import { failWithdrawalAction, markWithdrawalPaidAction } from "./actions";
 
 /**
@@ -51,20 +52,22 @@ export function WithdrawalActions({ withdrawalRequestId }: { withdrawalRequestId
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap gap-2">
-        <Button type="button" size="sm" disabled={pending} onClick={markPaid}>
-          Tandai lunas
-        </Button>
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          disabled={pending}
-          onClick={() => setFailing((value) => !value)}
-        >
-          {failing ? "Batal" : "Tandai gagal"}
-        </Button>
-      </div>
+      <GuideAnchor id="withdrawal.admin-actor-provenance">
+        <div className="flex flex-wrap gap-2">
+          <Button type="button" size="sm" disabled={pending} onClick={markPaid}>
+            Tandai lunas
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={pending}
+            onClick={() => setFailing((value) => !value)}
+          >
+            {failing ? "Batal" : "Tandai gagal"}
+          </Button>
+        </div>
+      </GuideAnchor>
 
       {failing && (
         <div className="flex flex-wrap items-center gap-2">

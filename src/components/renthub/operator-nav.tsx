@@ -7,6 +7,7 @@ import { MenuIcon, XIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { SignOutButton } from "@/components/renthub/sign-out-button";
+import { GuideToggle } from "@/components/guide/guide-toggle";
 
 export type OperatorNavItem = { href: string; label: string };
 
@@ -64,7 +65,18 @@ export function OperatorNav({ items }: { items: OperatorNavItem[] }) {
             </Link>
           );
         })}
-        <SignOutButton className="hover:underline md:ml-auto" />
+        {/*
+          G5: the only way into the Portfolio Guide from `(vendor)`/`(admin)` before this was
+          navigating away to a `(public)`/`(renter)` page first — `GuideProvider`'s state is
+          app-wide (localStorage), so the preference itself always worked here, there was just
+          no switch in reach to set it. Same reasoning as `SiteHeader` for surfacing both the
+          toggle and the discovery link into `/how-it-works` together.
+        */}
+        <Link href="/how-it-works" className="text-muted-foreground hover:text-foreground md:ml-auto">
+          Cara kerja
+        </Link>
+        <GuideToggle className="text-xs" />
+        <SignOutButton className="hover:underline" />
       </nav>
     </div>
   );

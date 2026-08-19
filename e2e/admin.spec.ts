@@ -381,9 +381,11 @@ test.describe("Task 6 — Admin", () => {
     const editedCategoryName = `${categoryName} Edited`;
     await categorySpan(categoryName).locator("../..").getByRole("button", { name: "Edit", exact: true }).click();
     // Editing swaps the name `<span>` for a bare `<input>` (no id) — a locator built from that
-    // span can never resolve again once it's gone, so re-anchor on the edit input itself
-    // (the only unlabelled input on this page besides the two named create-form fields).
-    const editInput = admin.page.locator("input:not(#category-name):not(#subcategory-name)");
+    // span can never resolve again once it's gone, so re-anchor on the edit input itself (the
+    // only unlabelled TEXT input on this page besides the two named create-form fields —
+    // `OperatorNav`'s `GuideToggle` also renders an unlabelled `#guide-toggle` checkbox input
+    // here now, G5, hence excluding it explicitly rather than just the two named fields).
+    const editInput = admin.page.locator("input:not(#category-name):not(#subcategory-name):not(#guide-toggle)");
     await editInput.fill(editedCategoryName);
     await admin.page.getByRole("button", { name: "Simpan", exact: true }).click();
     await expect(admin.page.locator("[data-sonner-toast]").filter({ hasText: "Nama diperbarui." })).toBeVisible();
@@ -429,8 +431,9 @@ test.describe("Task 6 — Admin", () => {
     const editedUnitName = `${unitName} Edited`;
     // Editing swaps the name `<span>` for a bare `<input>` (no id) — a locator built from that
     // span can never resolve again once it's gone (same issue as the category edit above), so
-    // re-anchor on the edit input itself instead of the now-vanished name span's row.
-    await admin.page.locator("input:not(#unit-name)").fill(editedUnitName);
+    // re-anchor on the edit input itself instead of the now-vanished name span's row. Also
+    // excludes `#guide-toggle` (G5's `OperatorNav` addition) for the same reason as that one.
+    await admin.page.locator("input:not(#unit-name):not(#guide-toggle)").fill(editedUnitName);
     await admin.page.getByRole("button", { name: "Simpan", exact: true }).click();
     await expect(admin.page.locator("[data-sonner-toast]").filter({ hasText: "Satuan diperbarui." })).toBeVisible();
     await expect(admin.page.getByText(editedUnitName, { exact: true })).toBeVisible();

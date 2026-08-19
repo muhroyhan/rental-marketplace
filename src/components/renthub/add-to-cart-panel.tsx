@@ -13,6 +13,7 @@ import type { Period } from "@/modules/availability/period";
 import { addToCartAction } from "@/app/(renter)/cart/actions";
 import { AvailabilityDateRangePicker } from "./availability-date-range-picker";
 import { STICKY_CTA_MOBILE } from "./page-shell";
+import { GuideAnchor } from "@/components/guide/guide-anchor";
 
 export type AddressOption = { id: string; label: string; fullAddress: string };
 
@@ -97,12 +98,14 @@ export function AddToCartPanel({
 
   return (
     <div className="flex flex-col gap-3">
-      <AvailabilityDateRangePicker
-        itemId={itemId}
-        period={period}
-        onPeriodChange={setPeriod}
-        onAvailabilityChange={handleAvailability}
-      />
+      <GuideAnchor id="availability.gist-exclusion">
+        <AvailabilityDateRangePicker
+          itemId={itemId}
+          period={period}
+          onPeriodChange={setPeriod}
+          onAvailabilityChange={handleAvailability}
+        />
+      </GuideAnchor>
 
       {!isSignedIn ? (
         <div className={STICKY_CTA_MOBILE}>
@@ -126,48 +129,54 @@ export function AddToCartPanel({
         </div>
       ) : (
         <>
-          <Field>
-            <FieldLabel htmlFor="qty">Jumlah unit</FieldLabel>
-            <Input
-              id="qty"
-              type="number"
-              min={1}
-              value={qty}
-              onChange={(event) => setQty(Math.max(1, Number(event.target.value) || 1))}
-            />
-          </Field>
+          <GuideAnchor id="cart.toctou-gap">
+            <Field>
+              <FieldLabel htmlFor="qty">Jumlah unit</FieldLabel>
+              <Input
+                id="qty"
+                type="number"
+                min={1}
+                value={qty}
+                onChange={(event) => setQty(Math.max(1, Number(event.target.value) || 1))}
+              />
+            </Field>
+          </GuideAnchor>
 
-          <Field>
-            <FieldLabel>Alamat pengiriman</FieldLabel>
-            <RadioGroup value={addressId} onValueChange={(value) => setAddressId(String(value))}>
-              {addresses.map((address) => (
-                <Label key={address.id} className="items-start rounded-lg border border-input px-3 py-2">
-                  <RadioGroupItem value={address.id} className="mt-0.5" />
-                  <span className="flex flex-col">
-                    <span className="font-medium">{address.label}</span>
-                    <span className="text-xs text-muted-foreground">{address.fullAddress}</span>
-                  </span>
-                </Label>
-              ))}
-            </RadioGroup>
-          </Field>
+          <GuideAnchor id="cart.delivery-group-combining">
+            <Field>
+              <FieldLabel>Alamat pengiriman</FieldLabel>
+              <RadioGroup value={addressId} onValueChange={(value) => setAddressId(String(value))}>
+                {addresses.map((address) => (
+                  <Label key={address.id} className="items-start rounded-lg border border-input px-3 py-2">
+                    <RadioGroupItem value={address.id} className="mt-0.5" />
+                    <span className="flex flex-col">
+                      <span className="font-medium">{address.label}</span>
+                      <span className="text-xs text-muted-foreground">{address.fullAddress}</span>
+                    </span>
+                  </Label>
+                ))}
+              </RadioGroup>
+            </Field>
+          </GuideAnchor>
 
-          <div className={STICKY_CTA_MOBILE}>
-            <Button
-              className="w-full"
-              size="lg"
-              disabled={pending || availabilityPending || invalidPeriod || soldOut || overQty || addressId === ""}
-              onClick={onAddToCart}
-            >
-              {pending
-                ? "Menambahkan..."
-                : soldOut
-                  ? "Stok habis"
-                  : overQty
-                    ? `Maksimal ${availableQty} unit`
-                    : "Tambah ke keranjang"}
-            </Button>
-          </div>
+          <GuideAnchor id="cart.advisory-lock">
+            <div className={STICKY_CTA_MOBILE}>
+              <Button
+                className="w-full"
+                size="lg"
+                disabled={pending || availabilityPending || invalidPeriod || soldOut || overQty || addressId === ""}
+                onClick={onAddToCart}
+              >
+                {pending
+                  ? "Menambahkan..."
+                  : soldOut
+                    ? "Stok habis"
+                    : overQty
+                      ? `Maksimal ${availableQty} unit`
+                      : "Tambah ke keranjang"}
+              </Button>
+            </div>
+          </GuideAnchor>
         </>
       )}
     </div>

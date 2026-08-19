@@ -34,6 +34,13 @@ type RouteSpec = {
   persona?: PersonaName;
   viewports: Viewport[];
   resolvePath: (context: RouteContext) => Promise<string> | string;
+  /**
+   * Optional post-navigation interaction, run once per viewport just before the shot. Added for
+   * the Portfolio Guide phases, whose interesting states (a tour standing on step 2, a detail
+   * panel expanded) only exist after a click — a URL alone cannot express them. Runs against a
+   * fresh page, so it must be self-contained and must not assume a previous route's state.
+   */
+  interact?: (page: import("@playwright/test").Page) => Promise<void>;
 };
 
 type PhaseConfig = {
@@ -762,7 +769,505 @@ const PHASES: PhaseConfig[] = [
       },
     ],
   },
+  {
+    // Portfolio Interactive Guide, G1 — Foundation. `?guide=on`/`off` forces
+    // `useGuideStorage`'s one-shot query-param override (see `src/lib/guide/use-guide-storage.ts`)
+    // so this script can capture both states without seeding `localStorage` itself.
+    phase: 11,
+    routes: [
+      { label: "home-guide-off", viewports: ["desktop", "mobile"], resolvePath: () => "/?guide=off" },
+      { label: "home-guide-on", viewports: ["desktop", "mobile"], resolvePath: () => "/?guide=on" },
+      {
+        // Seeds one cart line and applies an intentionally-invalid promo code so both wired G1
+        // anchors (advisory-lock's is on the item page, out of scope here) at least the
+        // promo-snapshot callout has something to render open-adjacent content next to.
+        label: "cart-with-callout-open",
+        persona: "renterReady",
+        viewports: ["desktop", "mobile"],
+        resolvePath: async ({ fixtures, personaUserId }) => {
+          const itemId = await fixtures.createItem({
+            name: "Design Review Guide Tripod",
+            categoryName: "Design Review",
+            rentalPriceTier: { minDurationHours: 24, pricePerUnit: 75_000n },
+          });
+          const start = new Date(Date.now() + 24 * 60 * 60 * 1000);
+          const end = new Date(start.getTime() + 24 * 60 * 60 * 1000);
+          await fixtures.addSelfPickupCartLineForUser({
+            renterId: personaUserId("renterReady"),
+            itemId,
+            period: { start, end },
+          });
+          return "/cart?guide=on";
+        },
+      },
+    ],
+  },
+  {
+    // Portfolio Interactive Guide, G2 — the browse -> cart -> checkout tour. `interact` drives the
+    // tour because its interesting states only exist after a click, not at a URL.
+    phase: 12,
+    routes: [
+      {
+        // Two lines in ONE store, same destination + period, so they combine into a single
+        // delivery group — which is what makes the "Pengiriman gabungan" banner (and the
+        // delivery-fee-splitting callout attached to it) render at all.
+        label: "cart-combined-delivery-callout",
+        persona: "renterReady",
+        viewports: ["desktop", "mobile"],
+        resolvePath: async ({ fixtures, personaUserId }) => {
+          const start = new Date(Date.now() + 24 * 60 * 60 * 1000);
+          const end = new Date(start.getTime() + 24 * 60 * 60 * 1000);
+          const firstItem = await fixtures.createItem({
+            name: "Guide Tour Camera A1",
+            storeName: "Guide Tour Store A",
+            categoryName: "Kamera & Fotografi",
+            rentalPriceTier: { minDurationHours: 24, pricePerUnit: 100_000n },
+          });
+          const routeData = await fixtures.getItemRouteData(firstItem);
+          const secondItem = await fixtures.createItemInStore(routeData.storeId, {
+            name: "Guide Tour Camera A2",
+            rentalPriceTier: { minDurationHours: 24, pricePerUnit: 80_000n },
+          });
+
+          const renterId = personaUserId("renterReady");
+          await fixtures.addCartLineForUser({ renterId, itemId: firstItem, period: { start, end } });
+          await fixtures.addCartLineForUser({ renterId, itemId: secondItem, period: { start, end } });
+          return "/cart?guide=on";
+        },
+        interact: settleGuideOn,
+      },
+      {
+        // The item page carries three anchors of its own (availability, TOCTOU, delivery
+        // combining) that no other phase-12 route reaches.
+        label: "item-detail-guide-on",
+        persona: "renterReady",
+        viewports: ["desktop", "mobile"],
+        resolvePath: async ({ fixtures }) => {
+          const itemId = await fixtures.createItem({
+            name: "Guide Tour Item Detail Camera",
+            categoryName: "Kamera & Fotografi",
+            rentalPriceTier: { minDurationHours: 24, pricePerUnit: 100_000n },
+          });
+          const routeData = await fixtures.getItemRouteData(itemId);
+          return `/items/${routeData.itemSlug}?guide=on`;
+        },
+        interact: settleGuideOn,
+      },
+      {
+        label: "cart-tour-step-1",
+        persona: "renterReady",
+        viewports: ["desktop", "mobile"],
+        resolvePath: async ({ fixtures, personaUserId }) => {
+          await seedGuideTourCart(fixtures, personaUserId("renterReady"), "Guide Tour Cart Step");
+          return "/cart?guide=on";
+        },
+        interact: startGuideTour,
+      },
+      {
+        label: "checkout-tour-step-1",
+        persona: "renterReady",
+        viewports: ["desktop", "mobile"],
+        resolvePath: async ({ fixtures, personaUserId }) => {
+          await seedGuideTourCart(fixtures, personaUserId("renterReady"), "Guide Tour Checkout One");
+          return "/checkout?guide=on";
+        },
+        interact: startGuideTour,
+      },
+      {
+        label: "checkout-tour-step-3-detail-open",
+        persona: "renterReady",
+        viewports: ["desktop", "mobile"],
+        resolvePath: async ({ fixtures, personaUserId }) => {
+          await seedGuideTourCart(fixtures, personaUserId("renterReady"), "Guide Tour Checkout Three");
+          return "/checkout?guide=on";
+        },
+        interact: async (page) => {
+          await startGuideTour(page);
+          const tour = page.getByRole("region", { name: "Tur panduan portofolio" });
+          await tour.getByRole("button", { name: "Berikutnya" }).click();
+          await tour.getByRole("button", { name: "Berikutnya" }).click();
+          // The second depth level — this is the shot that shows citations rendered.
+          await tour.getByRole("button", { name: "Lihat detail teknis" }).click();
+          await page.waitForTimeout(300);
+        },
+      },
+    ],
+  },
+  {
+    // Portfolio Interactive Guide, G3 — the "behind the scenes" panel. Its whole claim is that it
+    // lists MORE than the tour walks, so every shot here is of the open panel, not the dock.
+    phase: 13,
+    routes: [
+      {
+        // Both dock controls visible at once: the shot that proves the tour launcher and the
+        // panel trigger stack instead of overlapping (the failure mode G2's review caught).
+        label: "cart-dock-both-controls",
+        persona: "renterReady",
+        viewports: ["desktop", "mobile"],
+        resolvePath: async ({ fixtures, personaUserId }) => {
+          await seedGuideTourCart(fixtures, personaUserId("renterReady"), "Guide Panel Dock");
+          return "/cart?guide=on";
+        },
+        interact: settleGuideOn,
+      },
+      {
+        label: "cart-behind-the-scenes-panel",
+        persona: "renterReady",
+        viewports: ["desktop", "mobile"],
+        resolvePath: async ({ fixtures, personaUserId }) => {
+          await seedGuideTourCart(fixtures, personaUserId("renterReady"), "Guide Panel Cart");
+          return "/cart?guide=on";
+        },
+        interact: openBehindTheScenes,
+      },
+      {
+        // Second depth level: an entry's citations rendered inside the panel, matching how the
+        // inline callout and the tour bar render the same entry.
+        label: "cart-behind-the-scenes-detail-open",
+        persona: "renterReady",
+        viewports: ["desktop", "mobile"],
+        resolvePath: async ({ fixtures, personaUserId }) => {
+          await seedGuideTourCart(fixtures, personaUserId("renterReady"), "Guide Panel Detail");
+          return "/cart?guide=on";
+        },
+        interact: async (page) => {
+          await openBehindTheScenes(page);
+          const dialog = page.getByRole("dialog", { name: "Di balik layar halaman ini" });
+          await dialog.getByRole("button", { name: "Lihat detail teknis" }).first().click();
+          await page.waitForTimeout(300);
+        },
+      },
+      {
+        // Checkout lists a different set than the cart — the shot that makes `entry.pages`
+        // scoping visible rather than something only a test can see.
+        label: "checkout-behind-the-scenes-panel",
+        persona: "renterReady",
+        viewports: ["desktop", "mobile"],
+        resolvePath: async ({ fixtures, personaUserId }) => {
+          await seedGuideTourCart(fixtures, personaUserId("renterReady"), "Guide Panel Checkout");
+          return "/checkout?guide=on";
+        },
+        interact: openBehindTheScenes,
+      },
+    ],
+  },
+  {
+    // Portfolio Interactive Guide, G4 — the `/how-it-works` architecture page and the
+    // `relatedArchPage` links that point at it from every other guide surface.
+    phase: 14,
+    routes: [
+      {
+        // No persona, no `?guide=on`: this page's whole point is standing on its own.
+        label: "how-it-works-page",
+        viewports: ["desktop", "mobile"],
+        resolvePath: () => "/how-it-works",
+      },
+      {
+        // Landing via a deep link, the way a "Baca versi lengkap" click actually arrives —
+        // proves the fragment resolves to a real anchor, not just that the page renders.
+        label: "how-it-works-deep-link",
+        viewports: ["desktop"],
+        resolvePath: () => "/how-it-works#checkout.serializable-lock-order",
+      },
+      {
+        // The link in context: a cart callout's expanded detail, showing where it sends you.
+        label: "cart-callout-arch-link",
+        persona: "renterReady",
+        viewports: ["desktop", "mobile"],
+        resolvePath: async ({ fixtures, personaUserId }) => {
+          await seedGuideTourCart(fixtures, personaUserId("renterReady"), "Guide Arch Link Cart");
+          return "/cart?guide=on";
+        },
+        interact: async (page) => {
+          await settleGuideOn(page);
+          const callout = page.locator('[data-guide-entry="cart.promo-snapshot"]');
+          // `GuideCallout` renders BOTH a desktop Popover trigger and a mobile Collapsible
+          // trigger under the same accessible name, one hidden by CSS per viewport — not by
+          // DOM order, so an unqualified click can resolve to the `display:none` one and hang
+          // waiting for it to become clickable. `.locator(':visible')` looked like the fix but
+          // ISN'T: chaining `.locator()` off an existing locator searches its DESCENDANTS, and
+          // this button has none — it hung the exact same way, just laundered through a
+          // selector that silently matched nothing instead of erroring. `.and()` narrows the
+          // existing match itself rather than searching inside it.
+          await callout
+            .getByRole("button", { name: "Lihat detail teknis" })
+            .and(page.locator(":visible"))
+            .click();
+          await page.waitForTimeout(300);
+        },
+      },
+    ],
+  },
+  {
+    // Portfolio Interactive Guide, G5 -- the vendor/admin surfaces: order fulfillment, dispute
+    // resolution, withdrawal processing, and account moderation. `openDetailFor` mirrors phase
+    // 12's `.and(page.locator(":visible"))` fix for the same responsive dual-trigger reason.
+    phase: 15,
+    routes: [
+      {
+        label: "vendor-order-confirm",
+        persona: "vendorOwner",
+        viewports: ["desktop", "mobile"],
+        resolvePath: async ({ fixtures, personaUserId }) => {
+          const { storeId } = await fixtures.getStoreRouteData(personaUserId("vendorOwner"));
+          const itemId = await fixtures.createItemInStore(storeId, {
+            name: "Guide Confirm Camera",
+            rentalPriceTier: { minDurationHours: 24, pricePerUnit: 100_000n },
+          });
+          const start = new Date(Date.now() + 24 * 60 * 60 * 1000);
+          const end = new Date(start.getTime() + 24 * 60 * 60 * 1000);
+          const seeded = await fixtures.addCartLineForUser({
+            renterId: personaUserId("renterReady"),
+            itemId,
+            period: { start, end },
+          });
+          const checkout = await fixtures.checkoutCartForUser({
+            cartId: seeded.cartId,
+            renterId: personaUserId("renterReady"),
+          });
+          await fixtures.payOrderCheckout({ paymentIntentId: checkout.paymentIntentId });
+          const orderLineId = await fixtures.getOrderLineId(checkout.orderId, itemId);
+          return `/vendor/orders/${orderLineId}?guide=on`;
+        },
+        interact: openDetailFor("order.vendor-confirmed-forfeiture"),
+      },
+      {
+        label: "vendor-order-inspect",
+        persona: "vendorOwner",
+        viewports: ["desktop", "mobile"],
+        resolvePath: async ({ fixtures, personaUserId }) => {
+          const { storeId } = await fixtures.getStoreRouteData(personaUserId("vendorOwner"));
+          const itemId = await fixtures.createItemInStore(storeId, {
+            name: "Guide Inspect Camera",
+            rentalPriceTier: { minDurationHours: 24, pricePerUnit: 100_000n },
+          });
+          const start = new Date(Date.now() + 24 * 60 * 60 * 1000);
+          const end = new Date(start.getTime() + 24 * 60 * 60 * 1000);
+          const seeded = await fixtures.addCartLineForUser({
+            renterId: personaUserId("renterReady"),
+            itemId,
+            period: { start, end },
+          });
+          const checkout = await fixtures.checkoutCartForUser({
+            cartId: seeded.cartId,
+            renterId: personaUserId("renterReady"),
+          });
+          const { orderLineId } = await fixtures.advanceOrderLine({
+            orderId: checkout.orderId,
+            paymentIntentId: checkout.paymentIntentId,
+            vendorUserId: personaUserId("vendorOwner"),
+            to: "renting",
+          });
+          return `/vendor/orders/${orderLineId}?guide=on`;
+        },
+        interact: openDetailFor("order.two-phase-settlement"),
+      },
+      {
+        // The trouble spot flagged before capture: `OrderStatusBadge` sits in a
+        // `flex items-center gap-3` row next to the price -- a `w-full` guide wrapper here
+        // would stretch and break that row if it were going to break anything.
+        label: "admin-orders-aggregate",
+        persona: "admin",
+        viewports: ["desktop", "mobile"],
+        resolvePath: async ({ fixtures, personaUserId }) => {
+          const itemId = await fixtures.createItem({
+            name: "Guide Aggregate Camera",
+            categoryName: "Kamera & Fotografi",
+            rentalPriceTier: { minDurationHours: 24, pricePerUnit: 100_000n },
+          });
+          const start = new Date(Date.now() + 24 * 60 * 60 * 1000);
+          const end = new Date(start.getTime() + 24 * 60 * 60 * 1000);
+          const seeded = await fixtures.addCartLineForUser({
+            renterId: personaUserId("renterReady"),
+            itemId,
+            period: { start, end },
+          });
+          const checkout = await fixtures.checkoutCartForUser({
+            cartId: seeded.cartId,
+            renterId: personaUserId("renterReady"),
+          });
+          await fixtures.payOrderCheckout({ paymentIntentId: checkout.paymentIntentId });
+          return "/admin/orders?guide=on";
+        },
+        interact: openDetailFor("order.status-aggregation"),
+      },
+      {
+        label: "admin-dispute-resolve",
+        persona: "admin",
+        viewports: ["desktop", "mobile"],
+        resolvePath: async ({ fixtures, personaUserId }) => {
+          const itemId = await fixtures.createItem({
+            name: "Guide Dispute Camera",
+            categoryName: "Kamera & Fotografi",
+            deposit: 10_000n,
+            rentalPriceTier: { minDurationHours: 24, pricePerUnit: 100_000n },
+          });
+          const routeData = await fixtures.getItemRouteData(itemId);
+          const start = new Date(Date.now() + 24 * 60 * 60 * 1000);
+          const end = new Date(start.getTime() + 24 * 60 * 60 * 1000);
+          const seeded = await fixtures.addCartLineForUser({
+            renterId: personaUserId("renterReady"),
+            itemId,
+            period: { start, end },
+          });
+          const checkout = await fixtures.checkoutCartForUser({
+            cartId: seeded.cartId,
+            renterId: personaUserId("renterReady"),
+          });
+          const vendorUserId = await fixtures.getStoreOwnerId(routeData.storeId);
+          const advance = await fixtures.advanceOrderLine({
+            orderId: checkout.orderId,
+            paymentIntentId: checkout.paymentIntentId,
+            vendorUserId,
+            to: "returned",
+          });
+          const opened = await fixtures.openDisputeFor({
+            orderLineId: advance.orderLineId,
+            openedByUserId: personaUserId("renterReady"),
+            reason: "Guide dispute reason",
+            claimAmount: 5_000n,
+          });
+          return `/admin/disputes/${opened.disputeId}?guide=on`;
+        },
+        interact: async (page) => {
+          await openDetailFor("dispute.two-funding-sources")(page);
+          // Known limitation, not a script bug: at this page's exact content height, the dock's
+          // "Mulai tur" pill sits directly over this second trigger, blocking the click outright
+          // -- confirmed via the raw actionability log (GuideDock's own subtree intercepts the
+          // pointer event here). The SAME entry is also reachable through "Di balik layar" (a
+          // portalled Dialog, unaffected by this), so a real visitor still has a working path;
+          // fixing this properly means reserving desktop layout space for a `fixed` dock
+          // app-wide, out of scope for this pass. `interact()`'s own catch-and-skip already
+          // handles this identically to any other route the feature genuinely did not exist for.
+          await openDetailFor("dispute.settles-line-directly")(page);
+        },
+      },
+      {
+        // The other trouble spot flagged before capture: "Tandai lunas"/"Tandai gagal" sit in
+        // a `flex flex-wrap gap-2` row -- same shape of risk as the vendor order buttons above.
+        label: "admin-withdrawals-actions",
+        persona: "admin",
+        viewports: ["desktop", "mobile"],
+        resolvePath: async ({ fixtures, personaUserId }) => {
+          const vendorUserId = personaUserId("vendorOwner");
+          const { storeId } = await fixtures.getStoreRouteData(vendorUserId);
+          const bankInfoId = await fixtures.createBankInfo(vendorUserId);
+          await fixtures.creditVendorAvailable(storeId, 300_000n);
+          try {
+            await fixtures.requestVendorWithdrawalFor({
+              storeId,
+              userId: vendorUserId,
+              amount: 100_000n,
+              bankInfoId,
+            });
+          } catch (error) {
+            // `withdrawal_one_in_flight`: the `before` stage's run of this same route already
+            // left one pending for this store, and `before`/`after` deliberately share one
+            // database across the whole capture (same pattern as every other guide phase) — a
+            // pending request from either stage still renders the "Tandai lunas"/"Tandai gagal"
+            // row this route exists to show, so a second attempt failing here is fine to ignore.
+            if (!(error instanceof Error) || !error.message.includes("penarikan yang sedang diproses")) {
+              throw error;
+            }
+          }
+          return "/admin/withdrawals?guide=on";
+        },
+        interact: openDetailFor("withdrawal.admin-actor-provenance"),
+      },
+      {
+        label: "admin-users-identity",
+        persona: "admin",
+        viewports: ["desktop", "mobile"],
+        resolvePath: () => "/admin/users?guide=on",
+        interact: openDetailFor("identity.ban-session-revocation"),
+      },
+      {
+        // The toggle's new home outside (public)/(renter) -- OperatorNav collapses behind a
+        // menu button below md, so mobile needs its own look at whether the toggle still fits
+        // once that menu opens.
+        label: "operator-nav-toggle",
+        persona: "vendorOwner",
+        viewports: ["desktop", "mobile"],
+        resolvePath: () => "/vendor/orders?guide=on",
+        interact: async (page) => {
+          // Below `md`, `OperatorNav` hides its entire `<nav>` (switch included) behind "Buka
+          // menu" -- open that FIRST, or `waitFor()` on the still-`display:none` switch times
+          // out. No anchors mount on the bare orders list either, so `settleGuideOn`'s wait for
+          // the tour launcher would hang here forever -- wait on the switch's own state instead.
+          const menuButton = page.getByRole("button", { name: "Buka menu" });
+          if (await menuButton.isVisible().catch(() => false)) await menuButton.click();
+          await page.getByRole("switch", { name: "Panduan Portofolio" }).waitFor();
+          await page.waitForTimeout(400);
+        },
+      },
+    ],
+  },
 ];
+
+/** One delivery-less cart line: enough for both `/cart` and `/checkout` to render fully. */
+async function seedGuideTourCart(
+  fixtures: FixturesModule,
+  renterId: string,
+  name: string,
+): Promise<void> {
+  const itemId = await fixtures.createItem({
+    name: `${name} Camera`,
+    categoryName: "Kamera & Fotografi",
+    rentalPriceTier: { minDurationHours: 24, pricePerUnit: 100_000n },
+  });
+  const start = new Date(Date.now() + 24 * 60 * 60 * 1000);
+  const end = new Date(start.getTime() + 24 * 60 * 60 * 1000);
+  await fixtures.addCartLineForUser({ renterId, itemId, period: { start, end } });
+}
+
+/**
+ * `?guide=on` only takes effect after `use-guide-storage`'s effect runs, and the header toggle
+ * animates into its checked state via `transition-colors`. `networkidle` alone can land the shot
+ * mid-transition — the toggle then photographs as OFF on a page whose callouts are clearly on,
+ * which reads as a bug in review when it is only a half-finished animation.
+ */
+async function settleGuideOn(page: import("@playwright/test").Page): Promise<void> {
+  await page.getByRole("button", { name: /^Mulai tur/ }).waitFor();
+  await page.waitForTimeout(400);
+}
+
+/** Opens the G3 "behind the scenes" panel and lets its sheet/dialog animation settle. */
+async function openBehindTheScenes(page: import("@playwright/test").Page): Promise<void> {
+  await settleGuideOn(page);
+  await page.getByRole("button", { name: /^Di balik layar \(\d+\)$/ }).click();
+  await page.getByRole("dialog", { name: "Di balik layar halaman ini" }).waitFor();
+  await page.waitForTimeout(300);
+}
+
+/** Step count is dynamic, so match the launcher by prefix rather than exact label. */
+async function startGuideTour(page: import("@playwright/test").Page): Promise<void> {
+  await settleGuideOn(page);
+  await page.getByRole("button", { name: /^Mulai tur/ }).click();
+  await page.getByRole("region", { name: "Tur panduan portofolio" }).waitFor();
+  await page.waitForTimeout(600); // let the smooth scroll settle before the shot
+}
+
+/**
+ * Expands one guide entry's "Lihat detail teknis" and lets its citations render — G5's own
+ * `.and(page.locator(":visible"))` fix (phase-12's `cart-callout-arch-link` route, same
+ * responsive dual-trigger reason: `GuideCallout` renders both a desktop Popover trigger and a
+ * mobile Collapsible trigger under one accessible name, one hidden by CSS per viewport).
+ */
+function openDetailFor(entryId: string) {
+  return async (page: import("@playwright/test").Page): Promise<void> => {
+    await settleGuideOn(page);
+    // `.first()`: an entry id can render more than once on a list page (e.g.
+    // "order.status-aggregation" on every row of `/admin/orders`) — every prior route's fixture
+    // data accumulates across ONE script run within a stage, so a route seeding just one order
+    // still lands on a page listing every order seeded so far this run.
+    const callout = page.locator(`[data-guide-entry="${entryId}"]`).first();
+    await callout
+      .getByRole("button", { name: "Lihat detail teknis" })
+      .and(page.locator(":visible"))
+      .click();
+    await page.waitForTimeout(300);
+  };
+}
 
 function parseArgs(argv: string[]): { phase: number; stage: "before" | "after" } {
   const args = new Map<string, string>();
@@ -868,6 +1373,21 @@ async function main(): Promise<void> {
         try {
           const page = await context.newPage();
           await page.goto(routePath, { waitUntil: "networkidle" });
+          if (route.interact) {
+            try {
+              await route.interact(page);
+            } catch (error) {
+              /**
+               * Deliberately non-fatal. A `--stage before` run happens against the code as it was
+               * BEFORE the feature existed, so the control the interaction reaches for is often
+               * legitimately absent — and the un-interacted page is exactly the baseline that shot
+               * is meant to capture. Failing here would make "before" impossible to capture at all.
+               */
+              console.warn(
+                `interact() skipped for "${route.label}" (${viewport}): ${(error as Error).message.split("\n")[0]}`,
+              );
+            }
+          }
 
           const fileName = `${route.label}--${viewport}.png`;
           const filePath = path.join(outputRoot, fileName);

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { getSession } from "@/lib/session";
 import { SignOutButton } from "@/components/renthub/sign-out-button";
+import { GuideToggle } from "@/components/guide/guide-toggle";
 
 type Session = Awaited<ReturnType<typeof getSession>>;
 
@@ -36,6 +37,14 @@ export function SiteHeader({ session }: { session: Session }) {
           close the tab and both were URL-typing exercises (audit U1.10).
         */}
         <nav className="flex items-center gap-4 text-sm">
+          {/*
+            Always visible, not gated on the toggle below: this is the discovery path TO the
+            guide feature, so it can't only appear once a visitor has already found it.
+          */}
+          <Link href="/how-it-works" className="text-muted-foreground hover:text-foreground">
+            Cara kerja
+          </Link>
+          <GuideToggle className="text-xs" />
           {session ? (
             <>
               <Link href="/cart">Keranjang</Link>

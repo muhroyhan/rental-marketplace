@@ -11,6 +11,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { PriceBreakdownCard } from "@/components/renthub/price-breakdown-card";
 import { STICKY_CTA_MOBILE } from "@/components/renthub/page-shell";
+import { GuideAnchor } from "@/components/guide/guide-anchor";
 import { formatRupiah } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { formatJakarta } from "@/lib/time";
@@ -185,12 +186,14 @@ export function CartView({
               {deliveryGroupsInStore.map((group) => {
                 const groupedLines = storeGroup.lines.filter((line) => line.deliveryGroupId === group.id);
                 return groupedLines.length > 1 ? (
-                  <div key={group.id} className="rounded-xl border border-dashed border-border p-3 text-sm">
-                    <p className="font-medium">Pengiriman gabungan ({groupedLines.length} item)</p>
-                    <p className="text-muted-foreground">
-                      Ke {group.addressLabel} · Ongkir {formatRupiah(BigInt(group.deliveryFee))}
-                    </p>
-                  </div>
+                  <GuideAnchor key={group.id} id="cart.delivery-fee-splitting">
+                    <div className="rounded-xl border border-dashed border-border p-3 text-sm">
+                      <p className="font-medium">Pengiriman gabungan ({groupedLines.length} item)</p>
+                      <p className="text-muted-foreground">
+                        Ke {group.addressLabel} · Ongkir {formatRupiah(BigInt(group.deliveryFee))}
+                      </p>
+                    </div>
+                  </GuideAnchor>
                 ) : null;
               })}
 
@@ -274,53 +277,57 @@ export function CartView({
       </div>
 
       <aside className="flex w-full flex-col gap-4 lg:w-80">
-        <PriceBreakdownCard
-          rows={[
-            { label: "Subtotal sewa", amount: BigInt(totals.rentSubtotal) },
-            { label: "Biaya layanan (5%)", amount: BigInt(totals.renterFee) },
-            { label: "Ongkos kirim", amount: BigInt(totals.deliveryFee) },
-            { label: "Deposit (dikembalikan)", amount: BigInt(totals.depositTotal), muted: true },
-            ...(BigInt(totals.promoDiscount) > 0n
-              ? [{ label: "Diskon promo", amount: -BigInt(totals.promoDiscount) }]
-              : []),
-          ]}
-          total={BigInt(totals.grandTotal)}
-          totalLabel="Total bayar"
-        />
+        <GuideAnchor id="pricing.line-computation">
+          <PriceBreakdownCard
+            rows={[
+              { label: "Subtotal sewa", amount: BigInt(totals.rentSubtotal) },
+              { label: "Biaya layanan (5%)", amount: BigInt(totals.renterFee) },
+              { label: "Ongkos kirim", amount: BigInt(totals.deliveryFee) },
+              { label: "Deposit (dikembalikan)", amount: BigInt(totals.depositTotal), muted: true },
+              ...(BigInt(totals.promoDiscount) > 0n
+                ? [{ label: "Diskon promo", amount: -BigInt(totals.promoDiscount) }]
+                : []),
+            ]}
+            total={BigInt(totals.grandTotal)}
+            totalLabel="Total bayar"
+          />
+        </GuideAnchor>
 
-        <div className="flex flex-col gap-2 rounded-xl bg-card p-4 ring-1 ring-foreground/10">
-          <h2 className="text-sm font-medium">Kode promo</h2>
-          {appliedPromoCode ? (
-            <div className="flex items-center justify-between gap-2 text-sm">
-              <Badge variant="secondary">{appliedPromoCode}</Badge>
-              <Button
-                variant="ghost"
-                size="xs"
-                disabled={pending}
-                onClick={() => run(() => removePromoAction())}
-              >
-                Lepas
-              </Button>
-            </div>
-          ) : (
-            <div className="flex gap-2">
-              <Input
-                value={promoInput}
-                onChange={(event) => setPromoInput(event.target.value)}
-                placeholder="MASUKKANKODE"
-                aria-label="Kode promo"
-              />
-              <Button disabled={pending || promoInput.trim() === ""} onClick={onApplyPromo}>
-                Pakai
-              </Button>
-            </div>
-          )}
-          {promoInvalidReason && (
-            <p className="text-sm text-destructive">
-              {PROMO_REJECTION_LABEL[promoInvalidReason] ?? promoInvalidReason}
-            </p>
-          )}
-        </div>
+        <GuideAnchor id="cart.promo-snapshot">
+          <div className="flex flex-col gap-2 rounded-xl bg-card p-4 ring-1 ring-foreground/10">
+            <h2 className="text-sm font-medium">Kode promo</h2>
+            {appliedPromoCode ? (
+              <div className="flex items-center justify-between gap-2 text-sm">
+                <Badge variant="secondary">{appliedPromoCode}</Badge>
+                <Button
+                  variant="ghost"
+                  size="xs"
+                  disabled={pending}
+                  onClick={() => run(() => removePromoAction())}
+                >
+                  Lepas
+                </Button>
+              </div>
+            ) : (
+              <div className="flex gap-2">
+                <Input
+                  value={promoInput}
+                  onChange={(event) => setPromoInput(event.target.value)}
+                  placeholder="MASUKKANKODE"
+                  aria-label="Kode promo"
+                />
+                <Button disabled={pending || promoInput.trim() === ""} onClick={onApplyPromo}>
+                  Pakai
+                </Button>
+              </div>
+            )}
+            {promoInvalidReason && (
+              <p className="text-sm text-destructive">
+                {PROMO_REJECTION_LABEL[promoInvalidReason] ?? promoInvalidReason}
+              </p>
+            )}
+          </div>
+        </GuideAnchor>
 
         {/* Design audit (Phase 6.5 finding #7) — the mobile sticky bar previously showed only
             the button; the total lived in the price breakdown card above, out of view once
